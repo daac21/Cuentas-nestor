@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es"><head><!-- SOLO NÉSTOR: subir al repositorio cuentas-nestor --><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuentas</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cuentas">
+<link rel="apple-touch-icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8eef4;--card:#fff;--ink:#1e2b3a;--soft:#586a80;--hero:#c3d6ea;--acc:#41658c;--on:#fff}
+body[data-t="2"]{--bg:#fcedf3;--ink:#45263a;--soft:#865b73;--hero:#f8c9dc;--acc:#a8456f}
+body[data-t="3"]{--bg:#efecf8;--ink:#2e2848;--soft:#675f86;--hero:#d5cdf0;--acc:#6553a0}
+body[data-t="v"]{--bg:#e6f3ef;--ink:#17352e;--soft:#4d6e65;--hero:#bde3d7;--acc:#27705e}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:auto;padding:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:1.5rem}
+button{font:inherit;font-weight:600;border:0;background:var(--card);color:var(--ink);border-radius:12px;padding:10px 14px}
+button.on,button.p{background:var(--acc);color:var(--on)}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:12px 0}
+.hero{background:var(--hero);border-radius:22px;padding:18px}
+.big{font-size:2.5rem;font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.two div{background:var(--card);border-radius:14px;padding:10px;font-weight:800}
+small{display:block;color:var(--soft);font-weight:400;font-size:.85rem}
+.c{background:var(--card);border-radius:18px;padding:14px;margin-top:12px}
+.late{color:#a3293a;font-weight:600}
+progress{width:100%;height:10px;accent-color:var(--acc);margin:8px 0}
+.c button{background:var(--bg)}.c button.p{background:var(--acc)}
+.b{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+label{display:block;margin-top:10px;color:var(--soft);font-size:.9rem}
+a{color:var(--acc);font-weight:600}
+input,select,textarea{display:block;width:100%;font:inherit;padding:10px;border:1px solid var(--hero);border-radius:10px;background:#fff;color:#222}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+nav button{flex:1}
+</style></head><body data-t="1"><main>
+<div class="row"><h1 id="titulo">Cuentas</h1></div>
+<div class="tabs" id="quien"><button data-t="1">Dani</button><button data-t="2">Juli</button><button data-t="3">Juntos</button></div>
+<label id="selbox" hidden>Viaje<select id="sel"></select></label>
+<div class="hero"><small id="h">Falta por pagar</small><div class="big" id="total">$0.00</div>
+<div class="two"><div><small id="l1">Ya pagado</small><span id="v1"></span></div><div><small id="l2">Al mes</small><span id="v2"></span></div></div></div>
+<div class="tabs" id="filtro"><button data-f="0">Pendientes</button><button data-f="1">Pagados</button></div>
+<button class="p" id="add" style="width:100%;margin-top:6px" disabled></button>
+<form class="c" id="f" hidden></form>
+<div class="late" id="err" role="alert"></div>
+<div id="list"></div>
+<div class="c"><button id="respaldo">Guardar respaldo</button><label>Recuperar respaldo<input type="file" id="recuperar" accept=".json,application/json"></label></div>
+<p style="text-align:center"><small>Versión 2</small></p>
+</main>
+<nav><button data-m="c">Cuentas</button><button data-m="v">Viajes</button></nav>
+<script>
+// Todo se guarda solo en este teléfono
+const K='nestor-cuentas',leer=()=>JSON.parse(localStorage.getItem(K)||'{}'),escribir=o=>localStorage.setItem(K,JSON.stringify(o));
+const col={get:async()=>({docs:Object.entries(leer()).map(([id,x])=>({id,data:()=>x}))}),
+ doc:id=>({set:async x=>escribir({...leer(),[id]:x}),delete:async()=>{const o=leer();delete o[id];escribir(o)}})};
+const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+let items={},menu='c',tab='1',hecho=0,edit=null,sure=null,viaje='';
+function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function btn(t,fn,c){const b=el('button',t,c);b.type='button';b.onclick=fn;return b}
+function due(x){const [y,m,d]=x.inicio.split('-').map(Number),k=m-1+x.pagadas;return new Date(y,k,Math.min(d,new Date(y,k+1,0).getDate()))}
+const fecha=d=>d.toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'});
+const dueno=x=>x.juntos||x.quien==='3'?'3':x.quien==='2'?'2':'1';
+const listo=x=>x.tipo==='viaje'?x.abonado>=x.costo:x.pagadas>=x.meses;
+const mapa=(a,b)=>'https://www.google.com/maps/'+(a?'dir/?api=1&origin='+encodeURIComponent(a)+'&destination=':'search/?api=1&query=')+encodeURIComponent(b);
+function liga(t,u){const a=el('a',t);a.href=u;a.target='_blank';a.rel='noopener';return a}
+function borrar(id){return btn(sure===id?'Confirmar borrar':'Borrar',async()=>{
+ if(sure!==id){sure=id;return render()}sure=null;
+ for(const [k,x] of Object.entries(items))if(x.viaje===id)await save(k,null);
+ save(id,null)})}
+function plan(){
+ const trips=Object.entries(items).filter(([,x])=>x.tipo==='viaje').sort((a,b)=>a[1].fecha.localeCompare(b[1].fecha));
+ if(!trips.some(([k])=>k===viaje))viaje=trips[0]?.[0]||'';
+ $('sel').replaceChildren(...trips.map(([k,x])=>{const o=el('option',x.destino);o.value=k;return o}));
+ $('sel').value=viaje;$('add').hidden=!viaje;$('add').textContent='Agregar al plan';$('list').replaceChildren();
+ if(!viaje)return $('list').append(el('div','Primero crea un viaje en el menú Viajes.','c'));
+ const all=Object.entries(items).filter(([,x])=>x.tipo==='plan'&&x.viaje===viaje).sort((a,b)=>((a[1].dia||'9')+a[1].hora).localeCompare((b[1].dia||'9')+b[1].hora));
+ const hotel=all.find(([,x])=>x.clase==='Hospedaje')?.[1],h=hotel?(hotel.lugar||hotel.nombre):'';
+ let dia=null;
+ for(const [id,x] of all){
+  if(x.dia!==dia){dia=x.dia;$('list').append(el('h3',dia?fecha(new Date(dia+'T00:00')):'Sin fecha todavía'))}
+  const c=el('div',null,'c'),b=el('div',null,'b');
+  c.append(el('small',x.clase+(x.hora?' a las '+x.hora:'')),el('strong',x.nombre));
+  if(x.lugar)c.append(el('div',x.lugar));
+  if(x.ruta&&x.desde===h)c.append(el('strong',x.ruta),el('small','Encontrado: '+x.hallado));
+  if(x.horario)c.append(el('small','Horario (OpenStreetMap, confírmalo): '+x.horario));
+  if(x.nota)c.append(el('small',x.nota));
+  const l=el('div',null,'b');
+  if(/^https?:\/\//i.test(x.link))l.append(liga('Abrir link',x.link));
+  l.append(liga('Ver en mapa',mapa('',x.lugar||x.nombre)));
+  l.append(liga('Buscar horarios','https://www.google.com/search?q='+encodeURIComponent('horarios '+x.nombre+' '+(x.lugar||''))));
+  if(h&&x.clase!=='Hospedaje')b.append(btn('Calcular km',()=>calcular(id),'p'));
+  if(h&&x.clase!=='Hospedaje')l.append(liga('Ruta desde el hospedaje',mapa(h,x.lugar||x.nombre)));
+  b.append(btn('Editar',()=>open(id)),borrar(id));c.append(l,b);$('list').append(c);
+ }
+ if(!all.length)$('list').append(el('div','Empieza por el hospedaje y luego los lugares que quieren visitar.','c'));
+}
+async function buscar(q){
+ await new Promise(r=>setTimeout(r,1100));
+ const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&extratags=1&accept-language=es&q='+encodeURIComponent(q))).json();
+ if(!r[0])throw q;return r[0]}
+let ocupado=false;
+async function calcular(id){
+ const x=items[id],hotel=Object.values(items).find(y=>y.tipo==='plan'&&y.viaje===x.viaje&&y.clase==='Hospedaje');
+ if(ocupado||!hotel||x.clase==='Hospedaje')return;
+ ocupado=true;$('err').textContent='Calculando…';
+ try{const h=hotel.lugar||hotel.nombre,a=await buscar(h),b=await buscar(x.lugar||x.nombre);
+  const j=await(await fetch(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`)).json();
+  const t=j.routes[0],m=Math.round(t.duration/60);
+  await save(id,{...x,ruta:`${(t.distance/1000).toFixed(1)} km, unos ${m<60?m+' min':Math.floor(m/60)+' h '+m%60+' min'} en auto`,desde:h,hallado:b.display_name,horario:b.extratags?.opening_hours||''});
+ }catch(e){$('err').textContent='No pude calcular. Escribe la dirección con ciudad, o usa «Ruta desde el hospedaje».'}
+ ocupado=false}
+function render(){
+ const v=menu!=='c',hoy=new Date();hoy.setHours(0,0,0,0);
+ document.body.dataset.t=v?'v':tab;
+ $('titulo').textContent=v?'Viajes':'Cuentas';$('quien').hidden=true;
+ for(const b of document.querySelectorAll('[data-t]:is(button)'))b.className=b.dataset.t===tab?'on':'';
+ for(const b of document.querySelectorAll('[data-m]'))b.className=b.dataset.m===menu?'on':'';
+ for(const b of $('filtro').children)b.className=+b.dataset.f===hecho?'on':'';
+ const p=menu==='p';$('selbox').hidden=!p;$('filtro').hidden=p;document.querySelector('.hero').hidden=p;$('add').hidden=false;
+ if(p)return plan();
+ const mine=Object.entries(items).filter(([,x])=>v?x.tipo==='viaje':!x.tipo&&dueno(x)===tab);
+ let falta=0,pagado=0,mes=0;
+ for(const [,x] of mine){
+  if(v){pagado+=x.abonado;falta+=Math.max(0,x.costo-x.abonado)}
+  else{pagado+=x.pagadas*x.pago;falta+=(x.meses-x.pagadas)*x.pago;if(!listo(x))mes+=x.pago}
+ }
+ $('h').textContent=v?'Falta juntar':'Falta por pagar';$('total').textContent=money(falta);
+ $('l1').textContent=v?'Ya abonado':'Ya pagado';$('v1').textContent=money(pagado);
+ $('l2').textContent=v?'Viajes pendientes':'Al mes';$('v2').textContent=v?mine.filter(([,x])=>!listo(x)).length:money(mes);
+ $('add').textContent=v?'Agregar viaje':'Agregar compra';
+ const key=x=>x.tipo==='viaje'?new Date(x.fecha):listo(x)?0:due(x);
+ const show=mine.filter(([,x])=>+listo(x)===hecho).sort((a,b)=>key(a[1])-key(b[1]));
+ $('list').replaceChildren();
+ if(!show.length)$('list').append(el('div','Nada por aquí todavía.','c'));
+ for(const [id,x] of show){
+  const c=el('div',null,'c'),r=el('div',null,'row'),p=el('progress'),b=el('div',null,'b');
+  r.append(el('strong',v?x.destino:x.tienda),el('strong',v?money(x.costo):money(x.pago)+' al mes'));
+  p.max=v?x.costo:x.meses;p.value=v?x.abonado:x.pagadas;c.append(r,p);
+  if(v){
+   c.append(el('div',`Abonado ${money(x.abonado)}. Falta ${money(Math.max(0,x.costo-x.abonado))}`),el('small','Fecha del viaje: '+fecha(new Date(x.fecha+'T00:00'))));
+   if(!listo(x)){const i=el('input');i.type='number';i.inputMode='decimal';i.placeholder='Cantidad a abonar';c.append(i);
+    b.append(btn('Abonar',()=>{if(+i.value>0)save(id,{...x,abonado:x.abonado+ +i.value})},'p'))}
+  }else{
+   c.append(el('div',`${x.pagadas} de ${x.meses} pagos. Faltan ${money((x.meses-x.pagadas)*x.pago)}`));
+   if(!listo(x)){const d=due(x),n=Math.round((d-hoy)/864e5);
+    c.append(el('div',`Paga el ${fecha(d)} (${n<0?'atrasado':n===0?'es hoy':'faltan '+n+' días'})`,n<=3?'late':''));
+    b.append(btn('Ya pagué',()=>save(id,{...x,pagadas:x.pagadas+1}),'p'))}
+   if(x.pagadas)b.append(btn('Deshacer',()=>save(id,{...x,pagadas:x.pagadas-1})));
+  }
+  b.append(btn('Editar',()=>open(id)),borrar(id));
+  c.append(b);$('list').append(c);
+ }
+}
+function open(id){
+ edit=id;const v=menu==='v';f.replaceChildren();
+ const campos=menu==='p'?[['clase','Tipo','select','Lugar'],['nombre','Nombre','text'],['dia','Día','date'],['hora','Hora','time'],['lugar','Dirección o nombre en el mapa','text'],['link','Link (pégalo aquí)','url'],['nota','Notas, reservación, precio','text']]
+ :v?[['destino','¿A dónde van?','text'],['costo','Costo total','number'],['abonado','Ya abonado','number',0],['fecha','Fecha del viaje','date']]
+ :[['tienda','¿Dónde compraste y qué?','text'],['pago','Pago al mes','number'],['meses','Número de mensualidades','number'],['pagadas','Mensualidades ya pagadas','number',0],['inicio','Fecha del primer pago','date']];
+ for(const [n,t,k,def] of campos){const l=el('label',t),i=el(k==='select'?'select':'input');i.name=n;
+  if(k==='select')for(const o of ['Lugar','Hospedaje','Comida','Actividad','Transporte'])i.append(el('option',o));
+  else{i.type=k;i.required=!['dia','hora','lugar','link','distancia','nota'].includes(n)}
+  if(k==='number'){i.min=n==='meses'||n==='costo'||n==='pago'?1:0;i.step=n==='meses'||n==='pagadas'?1:0.01}
+  i.value=(id?items[id][n]:def)??'';l.append(i);f.append(l)}
+ const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>f.hidden=true));f.append(b);
+ f.hidden=false;f.scrollIntoView();
+}
+f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));
+ for(const k of ['costo','abonado','pago','meses','pagadas'])if(k in d)d[k]=+d[k];
+ if(menu==='p'){d.tipo='plan';d.viaje=viaje}else if(menu==='v')d.tipo='viaje';else{d.pagadas=Math.min(d.pagadas,d.meses);d.quien=edit?dueno(items[edit]):tab}
+ const id=edit||'c'+Date.now();if(await save(id,d)){f.hidden=true;if(d.tipo==='plan')calcular(id)}};
+async function load(){
+ $('err').textContent='';
+ try{const s=await col.get({source:'server'});items={};s.docs.forEach(d=>items[d.id]=d.data());$('add').disabled=false;render();return true}
+ catch(e){$('err').textContent='No se pudo actualizar. Revisa tu internet.';return false}
+}
+async function save(id,d){
+ try{await(d?col.doc(id).set(d):col.doc(id).delete());return await load()}
+ catch(e){$('err').textContent='No se pudo guardar. Revisa tu internet.';return false}
+}
+for(const b of $('quien').children)b.onclick=()=>{tab=b.dataset.t;f.hidden=true;render()};
+for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{if(b.dataset.m==='p')return void(location.href='plan.html');menu=b.dataset.m;hecho=0;f.hidden=true;render()};
+for(const b of $('filtro').children)b.onclick=()=>{hecho=+b.dataset.f;render()};
+$('sel').onchange=()=>{viaje=$('sel').value;f.hidden=true;render()};
+$('add').onclick=()=>open(null);
+render();
+load();
+$('respaldo').onclick=async()=>{
+ const file=new File([JSON.stringify(leer())],'respaldo-nestor.json',{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]}))return await navigator.share({files:[file]})}catch(e){return}
+ const a=el('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
+$('recuperar').onchange=async e=>{
+ try{const o=JSON.parse(await e.target.files[0].text());if(!o||typeof o!=='object'||Array.isArray(o))throw 0;escribir({...leer(),...o});await load()}
+ catch(x){$('err').textContent='Ese archivo no es un respaldo válido.'}};
+</script></body></html>

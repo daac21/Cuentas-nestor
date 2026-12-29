@@ -1,0 +1,4 @@
+SOLO NÉSTOR
+Subir estos archivos al repositorio "cuentas-nestor": index.html, icon.png y este LEEME.txt.
+NO subirlos al repositorio de Dani y Juli.
+Sin Firebase: los datos se guardan solo en el teléfono de Néstor.
