@@ -8,12 +8,9 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#e8eef4;--card:#fff;--ink:#1e2b3a;--soft:#586a80;--hero:#c3d6ea;--acc:#41658c;--on:#fff}
-body[data-t="2"]{--bg:#fcedf3;--ink:#45263a;--soft:#865b73;--hero:#f8c9dc;--acc:#a8456f}
-body[data-t="3"]{--bg:#efecf8;--ink:#2e2848;--soft:#675f86;--hero:#d5cdf0;--acc:#6553a0}
-body[data-t="v"]{--bg:#e6f3ef;--ink:#17352e;--soft:#4d6e65;--hero:#bde3d7;--acc:#27705e}
+:root{--bg:#eeeae2;--card:#fffdf9;--ink:#2b2a24;--soft:#6b6759;--hero:#d8dcc3;--acc:#5a6b3b;--on:#fff}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(90px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom))}
 main{max-width:520px;margin:auto;padding:16px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 h1{margin:0;font-size:1.5rem}
@@ -46,10 +43,9 @@ nav button{flex:1}
 <form class="c" id="f" hidden></form>
 <div class="late" id="err" role="alert"></div>
 <div id="list"></div>
-<div class="c"><button id="respaldo">Guardar respaldo</button><label>Recuperar respaldo<input type="file" id="recuperar" accept=".json,application/json"></label></div>
-<p style="text-align:center"><small>Versión 2</small></p>
+
 </main>
-<nav><button data-m="c">Cuentas</button><button data-m="v">Viajes</button></nav>
+
 <script>
 // Todo se guarda solo en este teléfono
 const K='nestor-cuentas',leer=()=>JSON.parse(localStorage.getItem(K)||'{}'),escribir=o=>localStorage.setItem(K,JSON.stringify(o));
@@ -186,11 +182,4 @@ $('sel').onchange=()=>{viaje=$('sel').value;f.hidden=true;render()};
 $('add').onclick=()=>open(null);
 render();
 load();
-$('respaldo').onclick=async()=>{
- const file=new File([JSON.stringify(leer())],'respaldo-nestor.json',{type:'application/json'});
- try{if(navigator.canShare&&navigator.canShare({files:[file]}))return await navigator.share({files:[file]})}catch(e){return}
- const a=el('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()};
-$('recuperar').onchange=async e=>{
- try{const o=JSON.parse(await e.target.files[0].text());if(!o||typeof o!=='object'||Array.isArray(o))throw 0;escribir({...leer(),...o});await load()}
- catch(x){$('err').textContent='Ese archivo no es un respaldo válido.'}};
 </script></body></html>
