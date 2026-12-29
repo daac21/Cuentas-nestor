@@ -14,85 +14,84 @@ button.on,button.p{background:#5a6b3b;color:#fff}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sum div,.c{background:#fffdf9;border-radius:16px;padding:12px}.sum div{background:#d8dcc3;font-weight:800;font-size:1.25rem}
 small{display:block;color:#6b6759;font-weight:400;font-size:.85rem}
-.c{margin-top:10px}.c.ahora{background:#fbe5d3}.c.prox{background:#e0e7f6}.c.ok{background:#dfeede}.c.tarde{background:#f6dadd}
+.c{margin-top:10px}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:4px 0}td:first-child,th:first-child{text-align:left}
+.c.ahora{background:#fbe5d3}.c.prox{background:#e0e7f6}.c.ok{background:#dfeede}.c.tarde{background:#f6dadd}
 .key{display:flex;flex-wrap:wrap;gap:6px}.key span{border-radius:8px;padding:2px 8px;font-size:.8rem}.row{display:flex;justify-content:space-between;gap:10px}
 .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.c .b button:not(.p){background:#eeeae2}
 label{display:block;margin-top:8px}input,select{display:block;width:100%;border:1px solid #c9c6b4}
 </style></head><body><main>
 <h1>Cuentas</h1>
 <div class="sum" id="sum"></div>
-<div class="c"><label>Mi límite de pagos al mes<input id="lim" type="number" inputmode="decimal" min="0"></label><progress id="bar" max="1" value="0" style="width:100%"></progress><small id="queda"></small></div>
-<div class="key c"><span style="background:#fbe5d3">Por pagar ahora</span><span style="background:#e0e7f6">Próximo corte</span><span style="background:#dfeede">Pagado</span><span style="background:#f6dadd">Fecha vencida</span></div>
+<div class="c"><table id="tabla"></table></div>
+<div class="c"><label>Mi límite de pagos al mes<input id="lim" type="number" inputmode="decimal" min="0"></label><small id="queda"></small></div>
 <div class="tabs" id="tabs"></div>
-<div class="row"><strong id="tsec"></strong></div><small id="corte"></small>
+<small id="corte"></small>
 <div class="b"><button class="p" id="add">Agregar</button><button id="mes"></button><button id="undo" hidden>Deshacer pago</button></div>
 <form class="c" id="f" hidden></form>
-<div class="c" id="imp" hidden><label>Pega aquí tus datos (solo una vez)<input id="txt" autocomplete="off"></label><div class="b"><button class="p" id="cargar">Cargar datos</button></div></div>
+<div class="c" id="imp" hidden><label>Pega aquí tus datos nuevos (solo una vez)<input id="txt" autocomplete="off"></label><div class="b"><button class="p" id="cargar">Cargar datos</button></div></div>
 <div id="list"></div>
 </main>
 <script>
-const SEC=['Pagos fijos','Banamex','BBVA','Liverpool','Pago a terceros'],K='nestor-cuentas';
+const SEC=['Pagos fijos','Banamex','BBVA','Liverpool','Pago a terceros'],K='nestor-cuentas2';
 const CORTE={'Banamex':[14,'Corte entre el 14 y 15'],'BBVA':[20,'Corte el 20'],'Liverpool':[10,'Fecha límite de pago el 10'],'Pago a terceros':[13,'Corte el 13']};
-const NOM={'Pago a terceros':'Mercado Libre'},nom=s=>NOM[s]||s,EST={'En curso':'Por pagar ahora','Pendiente':'Próximo corte','Completado':'Pagado'};
-let antes=null,seguro=false;
+const nom=s=>s==='Pago a terceros'?'Mercado Libre':s;
 const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
-let items={},sec=SEC[0],edit=null,sure=null;
+let items={},sec='Banamex',edit=null,sure=null,antes=null,seguro=false;
 try{items=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(t,fn,c){const b=el('button',t,c);b.type='button';b.onclick=fn;return b}
 function store(){try{localStorage.setItem(K,JSON.stringify(items))}catch(e){alert('No se pudo guardar.')}render()}
-const fin=x=>x.total>0&&x.actual>=x.total;
-const sum=(a,fn)=>a.reduce((t,x)=>t+fn(x),0);
+const sum=(a,fn)=>Math.round(a.reduce((t,x)=>t+fn(x),0)*100)/100;
+const hoyM=x=>x.per==='actual'&&!x.pagado?x.mio:0;
+const proxM=x=>(x.sig??(x.per==='sig'||!x.total||x.total-x.actual>1))?x.mio:0;
 function corte(){
- if(!CORTE[sec])return '';const [d,t]=CORTE[sec],h=new Date();h.setHours(0,0,0,0);
+ if(!CORTE[sec])return 'Pagos de cada mes. Márcalos al pagarlos.';const [d,t]=CORTE[sec],h=new Date();h.setHours(0,0,0,0);
  let n=new Date(h.getFullYear(),h.getMonth(),d);if(n<h)n=new Date(h.getFullYear(),h.getMonth()+1,d);
  return `${t}. Siguiente: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
-const prox=x=>x.estado==='Pendiente'||!x.total||x.total-x.actual>1?x.mio:0;
 function render(){
- const all=Object.values(items).filter(x=>x.sec),vivos=all.filter(x=>!fin(x));
- const px=sum(vivos,prox),lim=+localStorage.getItem(K+'-lim')||0;
- $('sum').replaceChildren(...[['Por pagar ahora',sum(vivos.filter(x=>x.estado==='En curso'),x=>x.mio)],['Próximo corte (contemplado)',px],['Total mío',sum(vivos,x=>x.mio)],['Total Beto',sum(vivos,x=>x.beto)]].map(([t,n])=>{const d=el('div');d.append(el('small',t),money(n));return d}));
- $('lim').value=lim||'';$('bar').hidden=!lim;$('bar').value=lim?Math.min(1,px/lim):0;
- $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':px>lim?`Te pasaste por ${money(px-lim)}`:`Te quedan ${money(lim-px)}${px>lim*.8?' (ya casi llegas)':''}`;
- $('corte').textContent=corte();$('mes').textContent=seguro?'Toca otra vez para confirmar':CORTE[sec]?'Ya pagué '+nom(sec):'Ya pagué los fijos';$('undo').hidden=!antes;
- $('tabs').replaceChildren(...SEC.map(s=>btn(nom(s),()=>{seguro=false;sec=s;f.hidden=true;render()},s===sec?'on':'')));
- const mine=Object.entries(items).filter(([,x])=>x.sec===sec).sort((a,b)=>fin(a[1])-fin(b[1]));
- $('tsec').textContent=`Total ${nom(sec)}: ${money(sum(mine.map(m=>m[1]).filter(x=>!fin(x)),x=>x.mio+x.beto))}`;
- $('list').replaceChildren();
- $('imp').hidden=all.length>0;
- if(!mine.length)$('list').append(el('div','Nada por aquí todavía.','c'));
- for(const [id,x] of mine){
-  const hoy=new Date().toLocaleDateString('en-CA');
-  const c=el('div',null,'c '+(fin(x)||x.estado==='Completado'?'ok':x.estado==='Pendiente'?'prox':x.fecha&&x.fecha<hoy?'tarde':'ahora')),r=el('div',null,'row'),b=el('div',null,'b');
-  r.append(el('strong',x.concepto),el('strong',money(x.mio+x.beto)));
-  c.append(r,el('small',(x.beto?`Mío ${money(x.mio)}, Beto ${money(x.beto)}. `:'')+(x.total?`Plazo ${x.actual} de ${x.total}`:'Fijo')+(x.fecha?`. Paga el ${new Date(x.fecha+'T00:00').toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'})}`:'')),el('small',fin(x)?'Liquidado':EST[x.estado]+(x.nota?'. '+x.nota:'')));
-  if(!fin(x))b.append(btn(x.estado==='Completado'?'Quitar pagado':x.estado==='Pendiente'?'Pasar a ahora':'Marcar pagado',()=>{x.estado=x.estado==='En curso'?'Completado':'En curso';store()},'p'));
-  b.append(btn('Editar',()=>open(id)),btn(sure===id?'Confirmar borrar':'Borrar',()=>{if(sure===id){delete items[id];sure=null;store()}else{sure=id;render()}}));
-  c.append(b);$('list').append(c);
+ const all=Object.values(items),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
+ $('sum').replaceChildren(...[['Total mío (mes actual)',sum(all,hoyM)],['Total próximo mes',px],['Total Beto (mes actual)',sum(all,x=>x.per==='actual'&&!x.pagado?x.beto:0)]].map(([t,n])=>{const d=el('div');d.append(el('small',t),money(n));return d}));
+ $('tabla').replaceChildren(...[['Apartado','Actual','Próximo'],...SEC.map(s=>{const a=all.filter(x=>x.sec===s);return [nom(s),money(sum(a,hoyM)),money(sum(a,proxM))]})].map((r,i)=>{const tr=el('tr');tr.append(...r.map(t=>el(i?'td':'th',t)));return tr}));
+ $('lim').value=lim||'';$('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda el próximo mes.':px>lim?`Próximo mes: te pasas por ${money(px-lim)}`:`Próximo mes: te quedan ${money(lim-px)}`;
+ $('tabs').replaceChildren(...SEC.map(s=>btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'')));
+ $('corte').textContent=corte();$('mes').textContent=seguro?'Toca otra vez para confirmar':CORTE[sec]?'Ya pagué '+nom(sec):'Empezar nuevo mes';$('undo').hidden=!antes;
+ $('imp').hidden=all.length>0;$('list').replaceChildren();
+ for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
+  const g=Object.entries(items).filter(([,x])=>x.sec===sec&&x.per===per);
+  if(!g.length)continue;
+  $('list').append(el('h3',`${titulo}: ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));
+  for(const [id,x] of g){
+   const c=el('div',null,'c '+(x.pagado?'ok':per==='sig'?'prox':'ahora')),r=el('div',null,'row'),b=el('div',null,'b');
+   r.append(el('strong',x.concepto),el('strong',money(x.mio+x.beto)));
+   c.append(r,el('small',(x.beto?`Mío ${money(x.mio)}, Beto ${money(x.beto)}. `:'')+(x.total>1?`Mensualidades pagadas ${x.actual} de ${x.total}`:x.total?'Una sola vez':'Cada mes')+(x.pagado?'. Pagado':'')+(x.fecha?'. Fecha de pago: '+x.fecha.split('-').reverse().join('/'):'')+(x.nota?'. '+x.nota:'')));
+   if(!CORTE[sec])b.append(btn(x.pagado?'Quitar pagado':'Marcar pagado',()=>{x.pagado=!x.pagado;store()},'p'));
+   b.append(btn('Editar',()=>open(id)),btn(sure===id?'Confirmar borrar':'Borrar',()=>{if(sure===id){delete items[id];sure=null;store()}else{sure=id;render()}}));
+   c.append(b);$('list').append(c);
+  }
  }
 }
 function open(id){
- edit=id;f.replaceChildren();const x=id?items[id]:{sec,estado:'Pendiente',beto:0,actual:0,total:1};
- for(const [n,t,k] of [['concepto','Concepto','text'],['sec','Sección',SEC],['mio','Monto mío','number'],['beto','Monto Beto','number'],['estado','Estado',['Pendiente','En curso','Completado']],['actual','Plazo actual','number'],['total','Plazos en total (0 = fijo)','number'],['fecha','Fecha de pago','date'],['nota','Nota (ej. Aguinaldo)','text']]){
+ edit=id;f.replaceChildren();const x=id?items[id]:{sec,per:CORTE[sec]?'sig':'actual',beto:0,actual:0,total:1};
+ for(const [n,t,k] of [['concepto','Concepto','text'],['sec','Apartado',SEC.map(s=>[s,nom(s)])],['per','¿Cuándo cuenta?',[['actual','Mes actual (antes del corte)'],['sig','Pendiente (después del corte)']]],['mio','Monto mío al mes','number'],['beto','Monto Beto','number'],['total','Mensualidades (0 = cada mes, 1 = una vez)','number'],['actual','Mensualidades ya pagadas','number'],['fecha','Fecha de pago','date'],['nota','Nota','text']]){
   const l=el('label',t),i=el(Array.isArray(k)?'select':'input');i.name=n;
-  if(Array.isArray(k))for(const o of k){const p=el('option',n==='sec'?nom(o):n==='estado'?EST[o]:o);p.value=o;i.append(p)}
-  else{i.type=k;i.required=n!=='fecha'&&n!=='nota';if(k==='number'){i.min=0;i.step=n==='actual'||n==='total'?1:0.01}}
+  if(Array.isArray(k))for(const [v,tx] of k){const o=el('option',tx);o.value=v;i.append(o)}
+  else{i.type=k;i.required=n!=='nota'&&n!=='fecha';if(k==='number'){i.min=0;i.step=n==='total'||n==='actual'?1:0.01}}
   i.value=x[n]??'';l.append(i);f.append(l)}
- const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>f.hidden=true));f.append(b);
- f.hidden=false;f.scrollIntoView();
+ const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>f.hidden=true));f.append(b);f.hidden=false;f.scrollIntoView();
 }
-f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k of ['mio','beto','actual','total'])d[k]=+d[k];sec=d.sec;items[edit||'c'+Date.now()]=d;f.hidden=true;store()};
-$('cargar').onclick=()=>{try{const o=JSON.parse($('txt').value.trim());if(!Object.values(o).every(x=>x.sec&&x.concepto!=null))throw 0;items={...items,...o};$('txt').value='';store()}catch(e){alert('El texto está incompleto. Cópialo todo otra vez.')}};
+f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k of ['mio','beto','actual','total'])d[k]=+d[k];sec=d.sec;d.pagado=edit?!!items[edit].pagado:false;items[edit||'c'+Date.now()]=d;f.hidden=true;store()};
 $('add').onclick=()=>open(null);
 $('lim').onchange=()=>{localStorage.setItem(K+'-lim',$('lim').value);render()};
 $('undo').onclick=()=>{items=antes;antes=null;store()};
 $('mes').onclick=()=>{
  if(!seguro){seguro=true;return render()}
  seguro=false;antes=JSON.parse(JSON.stringify(items));
- for(const x of Object.values(items)){if(x.sec!==sec||fin(x))continue;
-  if(x.estado!=='Pendiente'){if(x.total)x.actual++;
-   if(x.fecha){const [y,m,d]=x.fecha.split('-').map(Number);x.fecha=new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate())).toLocaleDateString('en-CA')}}
-  if(!fin(x))x.estado='En curso'}
+ for(const [id,x] of Object.entries(items)){if(x.sec!==sec)continue;
+  if(x.per==='sig'){if(x.sig!==false){x.per='actual';x.pagado=false;delete x.sig}continue}
+  if(x.total){x.actual++;if(x.actual>=x.total){delete items[id];continue}}
+  x.pagado=false;delete x.sig;
+  if(x.fecha){const [y,m,d]=x.fecha.split('-').map(Number);x.fecha=new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate())).toLocaleDateString('en-CA')}}
  store()};
+$('cargar').onclick=()=>{try{const o=JSON.parse($('txt').value.trim());if(!Object.values(o).every(x=>x.sec&&x.per))throw 0;items=o;$('txt').value='';store()}catch(e){alert('Usa el texto nuevo y cópialo completo.')}};
 render();
 </script></body></html>
