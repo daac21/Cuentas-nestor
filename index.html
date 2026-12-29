@@ -14,7 +14,8 @@ button.on,button.p{background:#5a6b3b;color:#fff}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sum div,.c{background:#fffdf9;border-radius:16px;padding:12px}.sum div{background:#d8dcc3;font-weight:800;font-size:1.25rem}
 small{display:block;color:#6b6759;font-weight:400;font-size:.85rem}
-.c{margin-top:10px}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:4px 0}td:first-child,th:first-child{text-align:left}
+.c{margin-top:10px;border:2px solid #cfc9b8;box-shadow:0 2px 6px #0001}.c.ahora{border-color:#e8a877}.c.prox{border-color:#9db1de}.c.ok{border-color:#96c296}.c.tarde{border-color:#dd969e}
+details{margin-top:12px}summary{background:#fffdf9;border:2px solid #cfc9b8;border-radius:14px;padding:12px;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:4px 0}td:first-child,th:first-child{text-align:left}
 .c.ahora{background:#fbe5d3}.c.prox{background:#e0e7f6}.c.ok{background:#dfeede}.c.tarde{background:#f6dadd}
 .key{display:flex;flex-wrap:wrap;gap:6px}.key span{border-radius:8px;padding:2px 8px;font-size:.8rem}.row{display:flex;justify-content:space-between;gap:10px}
 .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.c .b button:not(.p){background:#eeeae2}
@@ -36,7 +37,7 @@ const SEC=['Pagos fijos','Banamex','BBVA','Liverpool','Pago a terceros'],K='nest
 const CORTE={'Banamex':[14,'Corte entre el 14 y 15'],'BBVA':[20,'Corte el 20'],'Liverpool':[10,'Fecha límite de pago el 10'],'Pago a terceros':[13,'Corte el 13']};
 const nom=s=>s==='Pago a terceros'?'Mercado Libre':s;
 const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
-let items={},sec='Banamex',edit=null,sure=null,antes=null,seguro=false;
+let items={},sec='Banamex',edit=null,sure=null,antes=null,seguro=false,preg=null,abierto={actual:true,sig:false};
 try{items=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
 function btn(t,fn,c){const b=el('button',t,c);b.type='button';b.onclick=fn;return b}
@@ -44,42 +45,57 @@ function store(){try{localStorage.setItem(K,JSON.stringify(items))}catch(e){aler
 const sum=(a,fn)=>Math.round(a.reduce((t,x)=>t+fn(x),0)*100)/100;
 const hoyM=x=>x.per==='actual'&&!x.pagado?x.mio:0;
 const proxM=x=>(x.sig??(x.per==='sig'||!x.total||x.total-x.actual>1))?x.mio:0;
+const saldo=x=>x.saldo??x.beto*Math.max(0,x.total-x.actual);
+function pagar(x){
+ x.prev={actual:x.actual,sig:x.sig??null,saldo:x.saldo??null};
+ x.sig=proxM(x)>0;
+ if(x.beto){x.saldo=Math.max(0,Math.round((saldo(x)-x.beto)*100)/100)}
+ if(x.total){x.actual++;if(x.actual>=x.total){x.sig=false;if(x.beto)x.saldo=0}}
+ x.pagado=true;x.pago=new Date().toLocaleDateString('en-CA')}
+function quitar(x){const p=x.prev;if(p){x.actual=p.actual;for(const k of ['sig','saldo'])if(p[k]==null)delete x[k];else x[k]=p[k];delete x.prev;delete x.pago}x.pagado=false}
+const dia=t=>t.split('-').reverse().join('/');
 function corte(){
  if(!CORTE[sec])return 'Pagos de cada mes. Márcalos al pagarlos.';const [d,t]=CORTE[sec],h=new Date();h.setHours(0,0,0,0);
  let n=new Date(h.getFullYear(),h.getMonth(),d);if(n<h)n=new Date(h.getFullYear(),h.getMonth()+1,d);
  return `${t}. Siguiente: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
 function render(){
  const all=Object.values(items),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
- $('sum').replaceChildren(...[['Total mío (mes actual)',sum(all,hoyM)],['Total próximo mes',px],['Total Beto (mes actual)',sum(all,x=>x.per==='actual'&&!x.pagado?x.beto:0)]].map(([t,n])=>{const d=el('div');d.append(el('small',t),money(n));return d}));
+ $('sum').replaceChildren(...[['Total mío (mes actual)',sum(all,hoyM)],['Total próximo mes',px],['Total Beto (mes actual)',sum(all,x=>x.per==='actual'&&!x.pagado?x.beto:0)]].concat([['Saldo de Beto por pagar',sum(all,x=>x.beto?saldo(x):0)]]).map(([t,n])=>{const d=el('div');d.append(el('small',t),money(n));return d}));
  $('tabla').replaceChildren(...[['Apartado','Actual','Próximo'],...SEC.map(s=>{const a=all.filter(x=>x.sec===s);return [nom(s),money(sum(a,hoyM)),money(sum(a,proxM))]})].map((r,i)=>{const tr=el('tr');tr.append(...r.map(t=>el(i?'td':'th',t)));return tr}));
  $('lim').value=lim||'';$('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda el próximo mes.':px>lim?`Próximo mes: te pasas por ${money(px-lim)}`:`Próximo mes: te quedan ${money(lim-px)}`;
  $('tabs').replaceChildren(...SEC.map(s=>btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'')));
- $('corte').textContent=corte();$('mes').textContent=seguro?'Toca otra vez para confirmar':CORTE[sec]?'Ya pagué '+nom(sec):'Empezar nuevo mes';$('undo').hidden=!antes;
+ $('corte').textContent=corte();$('mes').textContent=seguro?'Sí, ya pagué todo: cerrar mes':CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
   const g=Object.entries(items).filter(([,x])=>x.sec===sec&&x.per===per);
   if(!g.length)continue;
-  $('list').append(el('h3',`${titulo}: ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));
+  const caja=el('details');caja.open=abierto[per];caja.ontoggle=()=>abierto[per]=caja.open;
+  caja.append(el('summary',`${titulo} (${g.length}): ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));$('list').append(caja);
   for(const [id,x] of g){
    const c=el('div',null,'c '+(x.pagado?'ok':per==='sig'?'prox':'ahora')),r=el('div',null,'row'),b=el('div',null,'b');
    r.append(el('strong',x.concepto),el('strong',money(x.mio+x.beto)));
-   c.append(r,el('small',(x.beto?`Mío ${money(x.mio)}, Beto ${money(x.beto)}. `:'')+(x.total>1?`Mensualidades pagadas ${x.actual} de ${x.total}`:x.total?'Una sola vez':'Cada mes')+(x.pagado?'. Pagado':'')+(x.fecha?'. Fecha de pago: '+x.fecha.split('-').reverse().join('/'):'')+(x.nota?'. '+x.nota:'')));
-   if(!CORTE[sec])b.append(btn(x.pagado?'Quitar pagado':'Marcar pagado',()=>{x.pagado=!x.pagado;store()},'p'));
+   c.append(r,el('small',(x.beto?`Mío ${money(x.mio)}, Beto ${money(x.beto)}. `:'')+(x.total>1?`Mensualidades pagadas ${x.actual} de ${x.total}`:x.total?'Una sola vez':'Cada mes')+(x.pagado?'. Pagado':'')+(x.fecha?'. Fecha de pago: '+dia(x.fecha):'')+(x.pago?'. Pagaste el '+dia(x.pago):'')+(x.nota?'. '+x.nota:'')));
+   if(x.beto)c.append(el('small','Saldo de Beto por pagar: '+money(saldo(x))));
+   if(per==='actual'){
+    if(x.pagado)b.append(btn('Deshacer pago',()=>{quitar(x);store()}));
+    else if(preg===id){c.append(el('strong','¿Seguro que ya realizaste este pago?'));b.append(btn('Sí, ya pagué',()=>{preg=null;pagar(x);store()},'p'),btn('No',()=>{preg=null;render()}))}
+    else b.append(btn('Registrar pago',()=>{preg=id;render()},'p'))}
    b.append(btn('Editar',()=>open(id)),btn(sure===id?'Confirmar borrar':'Borrar',()=>{if(sure===id){delete items[id];sure=null;store()}else{sure=id;render()}}));
-   c.append(b);$('list').append(c);
+   c.append(b);caja.append(c);
   }
  }
 }
 function open(id){
  edit=id;f.replaceChildren();const x=id?items[id]:{sec,per:CORTE[sec]?'sig':'actual',beto:0,actual:0,total:1};
- for(const [n,t,k] of [['concepto','Concepto','text'],['sec','Apartado',SEC.map(s=>[s,nom(s)])],['per','¿Cuándo cuenta?',[['actual','Mes actual (antes del corte)'],['sig','Pendiente (después del corte)']]],['mio','Monto mío al mes','number'],['beto','Monto Beto','number'],['total','Mensualidades (0 = cada mes, 1 = una vez)','number'],['actual','Mensualidades ya pagadas','number'],['fecha','Fecha de pago','date'],['nota','Nota','text']]){
+ for(const [n,t,k] of [['concepto','Concepto','text'],['sec','Apartado',SEC.map(s=>[s,nom(s)])],['per','¿Cuándo cuenta?',[['actual','Mes actual (antes del corte)'],['sig','Pendiente (después del corte)']]],['mio','Monto mío al mes','number'],['beto','Monto Beto','number'],['total','Mensualidades (0 = cada mes, 1 = una vez)','number'],['actual','Mensualidades ya pagadas','number'],['fecha','Fecha de pago','date'],['saldo','Saldo de Beto por pagar (si aplica)','number'],['nota','Nota','text']]){
   const l=el('label',t),i=el(Array.isArray(k)?'select':'input');i.name=n;
   if(Array.isArray(k))for(const [v,tx] of k){const o=el('option',tx);o.value=v;i.append(o)}
-  else{i.type=k;i.required=n!=='nota'&&n!=='fecha';if(k==='number'){i.min=0;i.step=n==='total'||n==='actual'?1:0.01}}
-  i.value=x[n]??'';l.append(i);f.append(l)}
+  else{i.type=k;i.required=n!=='nota'&&n!=='fecha'&&n!=='saldo';if(k==='number'){i.min=0;i.step=n==='total'||n==='actual'?1:0.01}}
+  i.value=n==='saldo'?(x.beto?saldo(x):''):x[n]??'';l.append(i);f.append(l)}
  const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>f.hidden=true));f.append(b);f.hidden=false;f.scrollIntoView();
 }
-f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k of ['mio','beto','actual','total'])d[k]=+d[k];sec=d.sec;d.pagado=edit?!!items[edit].pagado:false;items[edit||'c'+Date.now()]=d;f.hidden=true;store()};
+f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k of ['mio','beto','actual','total'])d[k]=+d[k];sec=d.sec;if(d.saldo===''||!d.beto)delete d.saldo;else d.saldo=+d.saldo;
+const v={...(edit?items[edit]:{pagado:false}),...d};if(!('saldo' in d))delete v.saldo;items[edit||'c'+Date.now()]=v;f.hidden=true;store()};
 $('add').onclick=()=>open(null);
 $('lim').onchange=()=>{localStorage.setItem(K+'-lim',$('lim').value);render()};
 $('undo').onclick=()=>{items=antes;antes=null;store()};
@@ -88,8 +104,9 @@ $('mes').onclick=()=>{
  seguro=false;antes=JSON.parse(JSON.stringify(items));
  for(const [id,x] of Object.entries(items)){if(x.sec!==sec)continue;
   if(x.per==='sig'){if(x.sig!==false){x.per='actual';x.pagado=false;delete x.sig}continue}
-  if(x.total){x.actual++;if(x.actual>=x.total){delete items[id];continue}}
-  x.pagado=false;delete x.sig;
+  if(!x.pagado)pagar(x);
+  if(x.total&&x.actual>=x.total){delete items[id];continue}
+  x.pagado=false;delete x.sig;delete x.prev;
   if(x.fecha){const [y,m,d]=x.fecha.split('-').map(Number);x.fecha=new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate())).toLocaleDateString('en-CA')}}
  store()};
 $('cargar').onclick=()=>{try{const o=JSON.parse($('txt').value.trim());if(!Object.values(o).every(x=>x.sec&&x.per))throw 0;items=o;$('txt').value='';store()}catch(e){alert('Usa el texto nuevo y cópialo completo.')}};
