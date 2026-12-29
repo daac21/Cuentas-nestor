@@ -24,6 +24,7 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 <div class="row"><strong id="tsec"></strong></div>
 <div class="b"><button class="p" id="add">Agregar</button><button id="mes">Empezar nuevo mes</button></div>
 <form class="c" id="f" hidden></form>
+<div class="c" id="imp" hidden><label>Pega aquí tus datos (solo una vez)<input id="txt" autocomplete="off"></label><div class="b"><button class="p" id="cargar">Cargar datos</button></div></div>
 <div id="list"></div>
 </main>
 <script>
@@ -43,6 +44,7 @@ function render(){
  const mine=Object.entries(items).filter(([,x])=>x.sec===sec).sort((a,b)=>fin(a[1])-fin(b[1]));
  $('tsec').textContent=`Total ${sec}: ${money(sum(mine.map(m=>m[1]).filter(x=>!fin(x)),x=>x.mio+x.beto))}`;
  $('list').replaceChildren();
+ $('imp').hidden=all.length>0;
  if(!mine.length)$('list').append(el('div','Nada por aquí todavía.','c'));
  for(const [id,x] of mine){
   const c=el('div',null,'c'),r=el('div',null,'row'),b=el('div',null,'b');
@@ -64,6 +66,7 @@ function open(id){
  f.hidden=false;f.scrollIntoView();
 }
 f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k of ['mio','beto','actual','total'])d[k]=+d[k];sec=d.sec;items[edit||'c'+Date.now()]=d;f.hidden=true;store()};
+$('cargar').onclick=()=>{try{const o=JSON.parse($('txt').value.trim());if(!Object.values(o).every(x=>x.sec&&x.concepto!=null))throw 0;items={...items,...o};$('txt').value='';store()}catch(e){alert('El texto está incompleto. Cópialo todo otra vez.')}};
 $('add').onclick=()=>open(null);
 let seguro=false;
 $('mes').onclick=()=>{
