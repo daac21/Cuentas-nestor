@@ -4,36 +4,37 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cuentas">
 <link rel="apple-touch-icon" href="icon.png">
-<style>
+<style>:root{--fondo:#eeeae2;--tarjeta:#fffdf9;--letra:#2b2a24;--letra2:#6b6759;--principal:#5a6b3b;--sobre:#ffffff;--resumen:#d8dcc3;--actual:#fbe5d3;--actualb:#e8a877;--prox:#e0e7f6;--proxb:#9db1de;--pagado:#dfeede;--pagadob:#96c296;--mal:#b3261e;}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:#eeeae2;color:#2b2a24;font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--fondo);color:var(--letra);font:16px/1.4 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(20px + env(safe-area-inset-bottom))}
 main{max-width:520px;margin:auto;padding:14px}h1{margin:4px 0}
-button,input,select{font:inherit;border:0;border-radius:12px;padding:10px 13px;background:#fffdf9;color:#2b2a24}
-button.on,button.p{background:#5a6b3b;color:#fff}
+button,input,select{font:inherit;border:0;border-radius:12px;padding:10px 13px;background:var(--tarjeta);color:var(--letra)}
+button.on,button.p{background:var(--principal);color:var(--sobre)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0}.tabs button{white-space:nowrap}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sum div,.c{background:#fffdf9;border-radius:16px;padding:12px}.sum div{background:#d8dcc3;font-weight:800;font-size:1.25rem}
-small{display:block;color:#6b6759;font-weight:400;font-size:.85rem}
-.c{margin-top:10px;border:2px solid #cfc9b8;box-shadow:0 2px 6px #0001}.c.ahora{border-color:#e8a877}.c.prox{border-color:#9db1de}.c.ok{border-color:#96c296}.c.tarde{border-color:#dd969e}
-details{margin-top:12px}summary{background:#fffdf9;border:2px solid #cfc9b8;border-radius:14px;padding:12px;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:4px 0}td:first-child,th:first-child{text-align:left}
-.c.ahora{background:#fbe5d3}.c.prox{background:#e0e7f6}.c.ok{background:#dfeede}.c.tarde{background:#f6dadd}
+.sum div,.c{background:var(--tarjeta);border-radius:16px;padding:12px}.sum div{background:var(--resumen);font-weight:800;font-size:1.25rem}
+small{display:block;color:var(--letra2);font-weight:400;font-size:.85rem}
+.c{margin-top:10px;border:2px solid #cfc9b8;box-shadow:0 2px 6px #0001}.c.ahora{border-color:var(--actualb)}.c.prox{border-color:var(--proxb)}.c.ok{border-color:var(--pagadob)}.c.tarde{border-color:#dd969e}
+details{margin-top:12px}summary{background:var(--tarjeta);border:2px solid #cfc9b8;border-radius:14px;padding:12px;font-weight:700}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{text-align:right;padding:4px 0}td:first-child,th:first-child{text-align:left}
+.c.ahora{background:var(--actual)}.c.prox{background:var(--prox)}.c.ok{background:var(--pagado)}.c.tarde{background:#f6dadd}
 .key{display:flex;flex-wrap:wrap;gap:6px}.key span{border-radius:8px;padding:2px 8px;font-size:.8rem}.row{display:flex;justify-content:space-between;gap:10px}
-.b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.c .b button:not(.p){background:#eeeae2}
+.b{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.c .b button:not(.p){background:var(--fondo)}
 label{display:block;margin-top:8px}input,select{display:block;width:100%;border:1px solid #c9c6b4}
 .ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle;margin-right:6px}
 .top{display:flex;justify-content:space-between;align-items:center}.top .ico{margin:0}.top button{background:none}
-.sum div{display:flex;gap:8px;align-items:center;font-size:1.1rem;padding:10px}.sum .chip{background:#4c5f2f;color:#fff;border-radius:12px;padding:7px;display:flex}.sum .chip .ico{margin:0}
+.sum div{display:flex;gap:8px;align-items:center;font-size:1.1rem;padding:10px}.sum .chip{background:var(--principal);color:var(--sobre);border-radius:12px;padding:7px;display:flex}.sum .chip .ico{margin:0}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:.8rem;min-width:72px}.tabs .ico{margin:0 0 4px}
-#bar{height:14px;background:#e0dacb;border-radius:9px;overflow:hidden;margin:10px 0 6px}#bar i{display:block;height:100%;background:#4c5f2f}
-#limbox.mal{border-color:#b3261e;color:#b3261e}#limbox.mal #bar i{background:#b3261e}#limbox.mal small{color:#b3261e;font-weight:700}
+#bar{height:14px;background:#e0dacb;border-radius:9px;overflow:hidden;margin:10px 0 6px}#bar i{display:block;height:100%;background:var(--principal)}
+#limbox.mal{border-color:var(--mal);color:var(--mal)}#limbox.mal #bar i{background:var(--mal)}#limbox.mal small{color:var(--mal);font-weight:700}
 #lim{font-size:1.5rem;font-weight:800;background:#e3e8d5;width:100%}
-#corte{background:#e3ddcf;border-radius:14px;padding:10px;color:#2b2a24;display:flex;align-items:center}
+#corte{background:#e3ddcf;border-radius:14px;padding:10px;color:var(--letra);display:flex;align-items:center}
+#cfg label{display:flex;justify-content:space-between;align-items:center;gap:10px}#cfg input{width:60px;height:40px;padding:2px;flex:none}
 </style></head><body><main>
-<div class="top"><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><button id="campana" aria-label="Fechas de corte"></button></div>
-<div class="c" id="panel" hidden></div>
+<div class="top"><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
+<div class="c" id="panel" hidden></div><div class="c" id="cfg" hidden></div>
 <div class="sum" id="sum"></div>
 <div class="c"><strong id="tt">Pagos por tarjeta</strong><table id="tabla"></table></div>
-<div class="c" id="limbox"><strong id="lt">Mi límite de pagos al mes</strong><input id="lim" type="number" inputmode="decimal" min="0" placeholder="Toca para poner tu límite" aria-label="Mi límite"><div id="bar"><i></i></div><small id="queda"></small></div>
+<div class="c" id="limbox"><strong id="lt">Mi límite de pagos al mes</strong><input id="lim" type="text" inputmode="decimal" placeholder="Toca para poner tu límite" aria-label="Mi límite"><div id="bar"><i></i></div><small id="queda"></small></div>
 <div class="tabs" id="tabs"></div>
 <small id="corte"></small>
 <div class="b"><button class="p" id="add">Agregar</button><button id="mes"></button><button id="undo" hidden>Deshacer pago</button></div>
@@ -63,7 +64,7 @@ function pagar(x){
  x.pagado=true;x.pago=new Date().toLocaleDateString('en-CA')}
 function quitar(x){const p=x.prev;if(p){x.actual=p.actual;for(const k of ['sig','saldo'])if(p[k]==null)delete x[k];else x[k]=p[k];delete x.prev;delete x.pago}x.pagado=false}
 const dia=t=>t.split('-').reverse().join('/');
-const P={menu:'M4 6h16M4 12h16M4 18h16',campana:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',cartera:'M3 7h16v12H3zM3 7l13-3v3M15 13h4',fecha:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',gente:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-7 12-7 12 0M16 6a3 3 0 010 5M18 14c2 1 3 2 3 5',monedas:'M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0',tarjeta:'M3 6h18v12H3zM3 10h18',banco:'M3 9l9-5 9 5zM6 11v6M12 11v6M18 11v6M3 20h18',bolsa:'M5 8h14l1 12H4zM9 9V6a3 3 0 016 0v3',carrito:'M3 4h3l2 11h10l2-8H7M9 20h.1M17 20h.1',barras:'M5 20v-7M12 20V4M19 20V9',meta:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8z'};
+const P={engrane:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2M12 19a7 7 0 110-14 7 7 0 010 14z',menu:'M4 6h16M4 12h16M4 18h16',campana:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',cartera:'M3 7h16v12H3zM3 7l13-3v3M15 13h4',fecha:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',gente:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-7 12-7 12 0M16 6a3 3 0 010 5M18 14c2 1 3 2 3 5',monedas:'M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0',tarjeta:'M3 6h18v12H3zM3 10h18',banco:'M3 9l9-5 9 5zM6 11v6M12 11v6M18 11v6M3 20h18',bolsa:'M5 8h14l1 12H4zM9 9V6a3 3 0 016 0v3',carrito:'M3 4h3l2 11h10l2-8H7M9 20h.1M17 20h.1',barras:'M5 20v-7M12 20V4M19 20V9',meta:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8z'};
 const ICO={'Pagos fijos':'fecha','Banamex':'tarjeta','BBVA':'banco','Liverpool':'bolsa','Pago a terceros':'carrito'};
 function ico(n){const N='http://www.w3.org/2000/svg',v=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','ico');v.setAttribute('aria-hidden','true');p.setAttribute('d',P[n]);v.append(p);return v}
 function corte(){
@@ -74,7 +75,7 @@ function render(){
  const all=Object.values(items),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
  $('sum').replaceChildren(...[['Total mío (mes actual)',sum(all,hoyM)],['Total próximo mes',px],['Total Beto (mes actual)',sum(all,x=>x.per==='actual'&&!x.pagado?x.beto:0)]].concat([['Saldo de Beto por pagar',sum(all,x=>x.beto?saldo(x):0)]]).map(([t,n],i)=>{const d=el('div'),h=el('span',null,'chip'),x=el('span');h.append(ico(['cartera','fecha','gente','monedas'][i]));x.append(el('small',t),money(n));d.append(h,x);return d}));
  $('tabla').replaceChildren(...[['Apartado','Actual','Próximo'],...SEC.map(s=>{const a=all.filter(x=>x.sec===s);return [nom(s),money(sum(a,hoyM)),money(sum(a,proxM))]})].map((r,i)=>{const tr=el('tr');tr.append(...r.map(t=>el(i?'td':'th',t)));if(i)tr.children[0].prepend(ico(ICO[SEC[i-1]]));return tr}));
- $('lim').value=lim||'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
+ $('lim').value=lim?money(lim):'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
  $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
@@ -111,7 +112,9 @@ function open(id){
 f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));for(const k of ['mio','beto','actual','total'])d[k]=+d[k];sec=d.sec;if(d.saldo===''||!d.beto)delete d.saldo;else d.saldo=+d.saldo;
 const v={...(edit?items[edit]:{pagado:false}),...d};if(!('saldo' in d))delete v.saldo;items[edit||'c'+Date.now()]=v;f.hidden=true;store()};
 $('add').onclick=()=>open(null);
-$('lim').onchange=()=>{localStorage.setItem(K+'-lim',$('lim').value);render()};
+$('lim').onfocus=()=>{$('lim').value=localStorage.getItem(K+'-lim')||''};
+$('lim').onblur=()=>render();
+$('lim').onchange=()=>{const n=parseFloat($('lim').value.replace(/[^0-9.]/g,''));localStorage.setItem(K+'-lim',n>0?n:'');render()};
 $('undo').onclick=()=>{items=antes;antes=null;store()};
 $('mes').onclick=()=>{
  if(!seguro){seguro=true;return render()}
@@ -128,5 +131,12 @@ for(const [i,n] of [['menu','menu'],['campana','campana'],['tt','barras'],['lt',
 function panel(tipo){const p=$('panel');if(!p.hidden&&p.dataset.t===tipo){p.hidden=true;return}p.dataset.t=tipo;p.hidden=false;
  p.replaceChildren(...SEC.slice(tipo==='menu'?0:1).map(s=>{if(tipo==='menu')return btn(nom(s),()=>{sec=s;p.hidden=true;render();$('tabs').scrollIntoView()});const a=sec;sec=s;const d=el('div',nom(s)+': '+corte());sec=a;return d}))}
 $('menu').onclick=()=>panel('menu');$('campana').onclick=()=>panel('campana');
-render();
+const COLORES=[["fondo", "Fondo de la app", "#eeeae2"], ["tarjeta", "Fondo de tarjetas y botones", "#fffdf9"], ["letra", "Letras", "#2b2a24"], ["letra2", "Letras pequeñas", "#6b6759"], ["principal", "Botones activos, iconos y barra", "#5a6b3b"], ["sobre", "Letras de botones activos", "#ffffff"], ["resumen", "Cuadros de totales", "#d8dcc3"], ["actual", "Fondo: mes actual (por pagar)", "#fbe5d3"], ["actualb", "Borde: mes actual", "#e8a877"], ["prox", "Fondo: pendiente del próximo mes", "#e0e7f6"], ["proxb", "Borde: pendiente", "#9db1de"], ["pagado", "Fondo: pagado", "#dfeede"], ["pagadob", "Borde: pagado", "#96c296"], ["mal", "Aviso: límite sobrepasado", "#b3261e"]];
+let mios={};try{mios=JSON.parse(localStorage.getItem(K+'-colores'))||{}}catch(e){}
+function pintar(){for(const [k,,d] of COLORES)document.documentElement.style.setProperty('--'+k,mios[k]||d)}
+function ajustes(){const p=$('cfg');p.replaceChildren(el('strong','Colores'));
+ for(const [k,t,d] of COLORES){const l=el('label',t),i=el('input');i.type='color';i.value=mios[k]||d;i.oninput=()=>{mios[k]=i.value;localStorage.setItem(K+'-colores',JSON.stringify(mios));pintar()};l.append(i);p.append(l)}
+ p.append(btn('Restaurar colores',()=>{mios={};localStorage.removeItem(K+'-colores');pintar();ajustes()}))}
+$('engrane').append(ico('engrane'));$('engrane').onclick=()=>{$('cfg').hidden=!$('cfg').hidden;if(!$('cfg').hidden)ajustes()};
+pintar();render();
 </script></body></html>
