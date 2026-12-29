@@ -36,6 +36,7 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 #pag .sec>summary>.ico{width:40px;height:40px;padding:8px;margin:0;border-radius:12px;background:var(--principal);color:var(--sobre)}
 #pag .in{padding:0 14px 14px}#pag .in details{background:var(--fondo);border-radius:14px;margin-top:8px}#pag h3{font-size:.95rem;margin:14px 0 0}
 #pag .linea,#pag label.col{border-bottom:1px solid #0001;padding:8px 0}#pag .ancho{width:100%;margin-top:12px;background:var(--fondo)}
+#add{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;width:auto;flex:none;border-radius:40px;padding:15px 22px;font-weight:700;box-shadow:0 8px 20px #0004}main{padding-bottom:100px!important}
 </style></head><body><main>
 <div class="top"><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
@@ -44,7 +45,7 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 <div class="c" id="limbox"><strong id="lt">Mi límite de pagos al mes</strong><input id="lim" type="text" inputmode="decimal" placeholder="Toca para poner tu límite" aria-label="Mi límite"><div id="bar"><i></i></div><small id="queda"></small></div>
 <div class="tabs" id="tabs"></div>
 <small id="corte"></small>
-<div class="b"><button class="p" id="add">Agregar</button><button id="mes"></button><button id="undo" hidden>Deshacer pago</button></div>
+<div class="b"><button class="p" id="add">＋ Nueva compra</button><button id="mes"></button><button id="undo" hidden>Deshacer pago</button></div>
 <div class="c" id="pp" hidden></div><form class="c" id="f" hidden></form>
 <div class="c" id="imp" hidden><label>Pega aquí tus datos nuevos (solo una vez)<input id="txt" autocomplete="off"></label><div class="b"><button class="p" id="cargar">Cargar datos</button></div></div>
 <div id="list"></div>
@@ -93,30 +94,42 @@ function corte(){
  return `${t}. Siguiente: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
 function render(){
  const all=Object.values(items).filter(visible),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
- $('sum').replaceChildren(...[['Total mío (mes actual)',sum(all,hoyM)],['Total próximo mes',px],['Total Beto (mes actual)',sum(all,x=>x.per==='actual'&&!x.pagado?x.beto:0)]].concat([['Saldo de Beto por pagar',sum(all,x=>x.beto?saldo(x):0)]]).map(([t,n],i)=>{const d=el('div'),h=el('span',null,'chip'),x=el('span');h.append(ico(['cartera','fecha','gente','monedas'][i]));x.append(el('small',t),money(n));d.append(h,x);return d}));
+ const deuda=sum(all,x=>x.beto?saldo(x):0);
+ $('sum').replaceChildren(...[['Total mío (mes actual)',sum(all,hoyM)],['Total próximo mes',px],['Total Beto (mes actual)',sum(all,x=>x.per==='actual'&&!x.pagado?x.beto:0)]].concat([['Saldo de Beto por pagar',deuda]]).slice(0,deuda>0?4:2).map(([t,n],i)=>{const d=el('div'),h=el('span',null,'chip'),x=el('span');h.append(ico(['cartera','fecha','gente','monedas'][i]));x.append(el('small',t),money(n));d.append(h,x);return d}));
  $('tabla').replaceChildren(...[['Apartado','Actual','Próximo'],...SEC.map(s=>{const a=all.filter(x=>x.sec===s);return [nom(s),money(sum(a,hoyM)),money(sum(a,proxM))]})].map((r,i)=>{const tr=el('tr');tr.append(...r.map(t=>el(i?'td':'th',t)));if(i)tr.children[0].prepend(ico(ICO[SEC[i-1]]));return tr}));
  $('lim').value=lim?money(lim):'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
  $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
- $('corte').textContent=corte();$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
+ $('mes').hidden=sec==='Pagos fijos';$('corte').textContent=corte();$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
   const g=Object.entries(items).filter(([,x])=>x.sec===sec&&x.per===per&&visible(x));
   if(!g.length)continue;
   const caja=el('details');caja.open=abierto[per];caja.ontoggle=()=>abierto[per]=caja.open;
-  caja.append(el('summary',`${titulo} (${g.length}): ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));$('list').append(caja);if(per==='sig')caja.append(el('small',CORTE[sec]?`Podrás registrar su pago cuando cierres el mes con «Pagué ${nom(sec)} completa».`:'Pasan al mes actual al pagar todos los fijos.'));
+  caja.append(el('summary',`${titulo} (${g.length}): ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));$('list').append(caja);if(per==='sig')caja.append(el('small',CORTE[sec]?`Podrás registrar su pago cuando cierres el mes con «Pagué ${nom(sec)} completa».`:'Pasan al mes actual el día 11.'));
   for(const [id,x] of g){
    const c=el('div',null,'c '+(x.pagado?'ok':per==='sig'?'prox':'ahora')),r=el('div',null,'row'),b=el('div',null,'b');
    r.append(el('strong',x.concepto),el('strong',money(x.mio+x.beto)));
    const tipo=x.total>1?`Mensualidad ${Math.min(x.total,x.actual+(x.pagado?0:1))} de ${x.total}`:x.total?txt.unico:txt.fijo;
    const f0=x.pagado?x.pago:x.fecha||x.limite;
    c.append(r);for(const t of [[tipo,x.nota].filter(Boolean).join('. '),f0?'Fecha de pago: '+(x.mes&&!x.pagado?dia(f0).slice(3):dia(f0)):''])if(t)c.append(el('small',t));
+   if(sec==='Pagos fijos'&&per==='actual')b.append(x.pagado?btn('Deshacer pago',()=>{quitar(x);x.pagado=false;store()}):btn(preg===id?'Confirmar pago':'Registrar pago',()=>{if(preg===id){preg=null;pagar(x);store()}else{preg=id;render()}},'p'));
    b.append(btn('Editar',()=>open(id)),btn(sure===id?'Confirmar borrar':'Borrar',()=>{if(sure===id){delete items[id];sure=null;store()}else{sure=id;render()}}));
    c.append(b);caja.append(c);
   }
  }
 }
+function ciclo(){const d=new Date(),c=new Date(d.getFullYear(),d.getMonth()-(d.getDate()<11?1:0),11).toLocaleDateString('en-CA'),antes=lee('-ciclo');
+ if(antes===c)return;
+ if(antes)for(const[id,x]of Object.entries(items)){if(x.sec!=='Pagos fijos'||x.limite)continue;
+  if(x.per==='sig'){x.per='actual';x.pagado=false;delete x.sig;continue}
+  if(!x.pagado)continue;
+  if(x.total&&x.actual>=x.total){delete items[id];continue}
+  x.pagado=false;delete x.sig;delete x.prev;delete x.pago;
+  if(x.fecha){const[y,m,k]=x.fecha.split('-').map(Number);x.fecha=new Date(y,m,Math.min(k,new Date(y,m+1,0).getDate())).toLocaleDateString('en-CA')}}
+ pon('-ciclo',c);store()}
+addEventListener('visibilitychange',()=>{if(!document.hidden)ciclo()});
 function open(id){
  edit=id;f.replaceChildren();const x=id?items[id]:{sec,total:1,concepto:''};
  const campo=(t,n,tag='input')=>{const l=el('label',t),i=el(tag);i.name=n;l.append(i);f.append(l);return[i,l]};
@@ -125,7 +138,7 @@ function open(id){
  for(const n of [...base,...Object.values(items).map(y=>y.concepto),...hist.map(h=>h.c),x.concepto].filter(Boolean)){const k=Object.keys(veces).find(v=>v.toLowerCase()===n.toLowerCase())||n;veces[k]=(veces[k]||0)+1}
  const[s]=campo('Concepto','lista','select');opc(s,[['','Selecciona…'],...Object.keys(veces).sort((a,b)=>veces[b]-veces[a]).map(n=>[n,n]),['*','Otro (escribir)']]);s.required=true;
  const[c,cl]=campo('Escribe el concepto','concepto');
- const[a]=campo('Apartado','sec','select');opc(a,SEC.map(v=>[v,nom(v)]));a.value=x.sec;
+ const[a]=campo('Apartado','sec','select');opc(a,[['','Selecciona…'],...SEC.map(v=>[v,nom(v)])]);a.value=id?x.sec:'';a.required=true;
  const[m]=campo('Monto','monto');m.type='number';m.step=.01;m.min=0;m.required=true;m.value=id?Math.round((x.mio+x.beto)*100)/100:'';
  const[t]=campo('Se aplica','tipo','select');opc(t,[['1','Un solo pago'],['0','Pago fijo'],['n','Mensualidades']]);t.value=x.total>1?'n':String(x.total);
  const[n,nl]=campo('¿Cuántas mensualidades?','cuantas');n.type='number';n.min=Math.max(2,(x.actual||0)+1);n.value=x.total>1?x.total:'';
@@ -193,5 +206,5 @@ addEventListener('popstate',pagina);
 let x0=null,y0;addEventListener('touchstart',e=>{const t=e.touches[0];x0=navigator.standalone&&t.clientX<35?t.clientX:null;y0=t.clientY});
 addEventListener('touchend',e=>{const t=e.changedTouches[0];if(x0!=null&&!$('pag').hidden&&t.clientX-x0>70&&Math.abs(t.clientY-y0)<60)history.back()});
 history.replaceState(null,'',location.pathname);migrar();
-pintar();render();
+pintar();render();ciclo();
 </script></body></html>
