@@ -45,10 +45,25 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 .cols{display:flex;gap:10px;align-items:flex-end;text-align:center;margin-top:10px}.cols>div{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}.cols i{display:block;background:var(--barra);border-radius:6px;margin:4px 0}
 .tres{display:flex;gap:8px;text-align:center}.tres>.c{flex:1;min-width:0;display:flex;flex-direction:column}
 body.noche{background:linear-gradient(#14224a,#0a1126 70%) fixed;color-scheme:dark}body.noche :is(input,select,textarea){border:1px solid #34487f;background:#101b3a;color:#eef2ff}
-body.noche .c:is(.ahora,.prox,.ok){--letra:#2b2a24;--letra2:#4f4b3d;--tarjeta:#fffdf9;--principal:#3457d5;color:#2b2a24;color-scheme:light}
 .cols strong{font-size:.85rem}summary .res{display:block;font-weight:400;color:var(--letra2);margin-top:2px}
 .mesh{display:flex;justify-content:space-between;gap:8px;margin:18px 0 4px;text-transform:capitalize}.mesh span{color:#2e9e5b;font-weight:700;text-transform:none}
 .item{background:var(--fondo);border-radius:14px;padding:12px;margin-top:8px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips span{font-size:.8rem;border-radius:9px;padding:4px 9px;background:var(--tarjeta);color:var(--letra2)}
+body.noche .c,body.noche .sum div{border-color:#2b3d70;box-shadow:0 8px 20px #0006}
+body.noche .c:not(.ahora,.prox,.ok,.mal),body.noche #pag details.sec{background:linear-gradient(150deg,#1b2a55,#152043);border:1px solid #2b3d70}
+body.noche .sum div{background:linear-gradient(150deg,#27407e,#1a2a57);border:1px solid #3a56a0}
+body.noche #limbox{background:linear-gradient(150deg,#20356b,#152043)}
+body.noche #lim{background:#0d1735;border:1px solid #4f7dff;text-align:center}
+body.noche #bar{background:#0d1735}body.noche #bar i{background:linear-gradient(90deg,#4f7dff,#7fd0ff)}
+body.noche #corte{background:#182a58;border:1px solid #34508f;color:#cfdcff;font-size:.95rem;margin-bottom:8px}
+body.noche summary{border-color:#2b3d70}body.noche :is(th,td){border-color:#2b3d70}body.noche th{color:#9aa8cc}
+body.noche :is(.tabs button.on,button.p,#add){background:linear-gradient(135deg,#5b8cff,#4660e8);color:#fff}
+body.noche button:not(.p,#add,.on){border-color:#34487f}
+body.noche .c:is(.ahora,.prox,.ok){--tarjeta:#24335f;border:1px solid;border-left-width:6px}
+body.noche .c.ahora{background:linear-gradient(120deg,#3a2938,#1c2144);border-color:#ffab76}
+body.noche .c.prox{background:linear-gradient(120deg,#163764,#16214a);border-color:#6ea8ff}
+body.noche .c.ok{background:linear-gradient(120deg,#143d42,#16214a);border-color:#5fd394}
+body.noche .c.ahora>.row strong:last-child{color:#ffbd91}body.noche .c.prox>.row strong:last-child{color:#9cc6ff}body.noche .c.ok>.row strong:last-child{color:#7fe3ab}
+body.noche #limbox.mal{border-color:#ff8a7a}
 </style></head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
@@ -201,7 +216,7 @@ function ajustes(){const p=$('pag'),abiertos=new Set([...p.querySelectorAll('det
  const fila=(t,i,c)=>{const l=el('label',t,c);l.append(i);return l};
  let q=seccion('col','engrane','Colores','Temas y colores de la app');
  const on=lee('-tema2',true),sw=el('input');sw.type='checkbox';sw.checked=on;sw.onchange=()=>{pon('-tema2',sw.checked);pintar();ajustes()};
- q.append(el('h3','Temas'),fila('Azul noche',sw,'col'),el('small',on?'Desactívalo para usar tus colores. Los de las tarjetas se respetan siempre.':'Estás usando tus colores.'));
+ q.append(el('h3','Temas'),fila('Azul noche',sw,'col'),el('small',on?'Desactívalo para volver a tus colores.':'Estás usando tus colores.'));
  [['General',0,4],['Botones y totales',4,7],['Tarjetas y avisos',7,14]].forEach(([t,a,z])=>{q.append(el('h3',t));for(const[k,n,d]of COLORES.slice(a,z)){const i=el('input');i.type='color';i.value=mios[k]||d;i.oninput=()=>{mios[k]=i.value;pon('-colores',mios);pintar()};q.append(fila(n,i,'col'))}});
  q.append(btn('Restaurar colores originales',()=>{mios={};localStorage.removeItem(K+'-colores');pintar();ajustes()},'ancho'));
  q=seccion('txt','tarjeta','Texto en tarjetas','Toca un texto para cambiarlo');
