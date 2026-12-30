@@ -80,7 +80,8 @@ body.noche #limbox.mal{border-color:#ff8a7a}
 <main id="pag" hidden></main>
 <script>
 const SEC=['Pagos fijos','Banamex','BBVA','Liverpool','Pago a terceros'],K='nestor-cuentas2';
-const CORTE={'Banamex':[14,'Corte entre el 14 y 15'],'BBVA':[20,'Corte el 20'],'Liverpool':[10,'Fecha límite de pago el 10'],'Pago a terceros':[13,'Corte el 13']};
+const CORTE={'Banamex':[14,'Corte entre el 14 y 15. Fecha límite: día 4'],'BBVA':[20,'Corte el 20. Fecha límite: día 8'],'Liverpool':[8,'Fecha límite de pago: día 8'],'Pago a terceros':[13,'Corte el 13. Fecha límite: día 20']};
+const LIMITE={'Banamex':4,'BBVA':8,'Liverpool':8,'Pago a terceros':20},fechaLim=(s,extra=0)=>{const h=new Date(),d=LIMITE[s];return new Date(h.getFullYear(),h.getMonth()+(h.getDate()>d?1:0)+extra,d).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})};
 const nom=s=>s==='Pago a terceros'?'Mercado Libre':s;
 const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
 let items={},sec='Banamex',edit=null,sure=null,antes=null,seguro=false,preg=null,abierto={actual:true,sig:false};
@@ -118,7 +119,7 @@ function ico(n){const N='http://www.w3.org/2000/svg',v=document.createElementNS(
 function corte(){
  if(!CORTE[sec])return 'Pagos de cada mes. Márcalos al pagarlos.';const [d,t]=CORTE[sec],h=new Date();h.setHours(0,0,0,0);
  let n=new Date(h.getFullYear(),h.getMonth(),d);if(n<h)n=new Date(h.getFullYear(),h.getMonth()+1,d);
- return `${t}. Siguiente: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
+ return `${t}. Siguiente${sec==='Liverpool'?'':' corte'}: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
 function render(){
  const all=Object.values(items).filter(visible),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
  const deuda=sum(all,x=>x.beto?saldo(x):0);
@@ -128,7 +129,7 @@ function render(){
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
  $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
- $('mes').hidden=sec==='Pagos fijos';$('corte').textContent=corte();$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
+ $('mes').hidden=sec==='Pagos fijos';$('corte').textContent=corte()+(LIMITE[sec]&&sec!=='Liverpool'?`. Próxima fecha límite: ${fechaLim(sec)}`:'');$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
   const g=Object.entries(items).filter(([,x])=>x.sec===sec&&x.per===per&&visible(x));
@@ -173,7 +174,7 @@ function open(id){
  const ver=()=>{cl.hidden=s.value!=='*';c.required=!cl.hidden;nl.hidden=t.value!=='n';n.required=!nl.hidden;n.disabled=nl.hidden};
  s.value=Object.keys(veces).find(v=>v.toLowerCase()===x.concepto.toLowerCase())||'';s.onchange=t.onchange=ver;ver();
  if(id){const C=ciclo0(),info=[x.compra?'Comprado: '+dia(x.compra):'Sin fecha de compra',x.per==='sig'?'Periodo: '+mes(C+1):'Periodo: '+mes(C)];
-  if(x.sec==='Liverpool'&&!x.limite){const h=new Date(),l=new Date(h.getFullYear(),h.getMonth()+(h.getDate()>10?1:0)+(x.per==='sig'?1:0),10);info.push('Fecha límite: '+l.toLocaleDateString('es-MX'))}else if(x.limite)info.push('Fecha límite: '+dia(x.limite));
+  if(x.limite)info.push('Fecha límite: '+dia(x.limite));else if(LIMITE[x.sec])info.push('Fecha límite: '+fechaLim(x.sec,x.per==='sig'?1:0));
   if(x.total>1&&resta(x))info.push('Termina: '+mes(C+primero(x)+resta(x)-1));for(const i of info)f.append(el('small',i))}
  const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>history.back()));f.append(b);f.hidden=false;ir('compra');
 }
