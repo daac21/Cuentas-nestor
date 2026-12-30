@@ -37,7 +37,7 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 #pag .in{padding:0 14px 14px}#pag .in details{background:var(--fondo);border-radius:14px;margin-top:8px}#pag h3{font-size:.95rem;margin:14px 0 0}
 #pag .linea,#pag label.col{border-bottom:1px solid #0001;padding:8px 0}#pag .ancho{width:100%;margin-top:12px;background:var(--fondo)}
 #add{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;width:auto;flex:none;border-radius:40px;padding:15px 22px;font-weight:700;box-shadow:0 8px 20px #0004}main{padding-bottom:100px!important}
-#atras{font-size:1.6rem}body[data-v=inicio] :is(#atras,#corte,#fav,#pp,#list,#mes,#undo,#f),body[data-v=tarjeta] :is(#nav,#sum,#cajat,#limbox,#tabs,#imp),body[data-v=compra] main>:not(.top,#f),body[data-v=compra] .top>span,body[data-v=compra] #menu{display:none!important}body[data-v=inicio] #tabs{flex-wrap:wrap}
+#atras{font-size:1.6rem}body[data-v=inicio] :is(#atras,#f),body[data-v=tarjeta] :is(#nav,#sum,#cajat,#limbox,#tabs,#imp),body[data-v=compra] main>:not(.top,#f),body[data-v=compra] .top>span,body[data-v=compra] #menu{display:none!important}
 #nav button{display:block;width:100%;margin-top:10px;padding:15px;text-align:left;font-weight:700}#pag .c{margin-top:12px}#pag .row{display:flex;justify-content:space-between;gap:10px}
 </style></head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
@@ -102,7 +102,7 @@ function render(){
  $('lim').value=lim?money(lim):'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
- $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;ir('tarjeta')},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
+ $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
  $('mes').hidden=sec==='Pagos fijos';$('corte').textContent=corte();$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
@@ -177,7 +177,7 @@ function cerrar(n){
 $('cargar').onclick=()=>{try{const o=JSON.parse($('txt').value.trim());if(!Object.values(o).every(x=>x.sec&&x.per))throw 0;items=o;localStorage.removeItem(K+'-prog');migrar();$('txt').value='';store()}catch(e){alert('Usa el texto nuevo y cópialo completo.')}};
 for(const [i,n] of [['menu','menu'],['campana','campana'],['tt','barras'],['lt','meta']])$(i).prepend(ico(n));
 function panel(tipo){const p=$('panel');if(!p.hidden&&p.dataset.t===tipo){p.hidden=true;return}p.dataset.t=tipo;p.hidden=false;
- p.replaceChildren(...SEC.slice(tipo==='menu'?0:1).map(s=>{if(tipo==='menu')return btn(nom(s),()=>{sec=s;p.hidden=true;ir('tarjeta')});const a=sec;sec=s;const d=el('div',nom(s)+': '+corte());sec=a;return d}))}
+ p.replaceChildren(...SEC.slice(tipo==='menu'?0:1).map(s=>{if(tipo==='menu')return btn(nom(s),()=>{sec=s;p.hidden=true;render();$('tabs').scrollIntoView()});const a=sec;sec=s;const d=el('div',nom(s)+': '+corte());sec=a;return d}))}
 $('menu').onclick=()=>panel('menu');$('campana').onclick=()=>panel('campana');
 const COLORES=[["fondo", "Fondo de la app", "#eeeae2"], ["tarjeta", "Fondo de tarjetas y botones", "#fffdf9"], ["letra", "Letras", "#2b2a24"], ["letra2", "Letras pequeñas", "#6b6759"], ["principal", "Botones activos, iconos y barra", "#5a6b3b"], ["sobre", "Letras de botones activos", "#ffffff"], ["resumen", "Cuadros de totales", "#d8dcc3"], ["actual", "Fondo: mes actual (por pagar)", "#fbe5d3"], ["actualb", "Borde: mes actual", "#e8a877"], ["prox", "Fondo: pendiente del próximo mes", "#e0e7f6"], ["proxb", "Borde: pendiente", "#9db1de"], ["pagado", "Fondo: pagado", "#dfeede"], ["pagadob", "Borde: pagado", "#96c296"], ["mal", "Aviso: límite sobrepasado", "#b3261e"]];
 let mios={};try{mios=JSON.parse(localStorage.getItem(K+'-colores'))||{}}catch(e){}
@@ -250,10 +250,12 @@ function hoja(v){const p=$('pag');p.replaceChildren();const top=el('div',null,'c
   if(sig){lin(me,'Siguiente meta',money(sig));lin(me,'Te falta',money(Math.max(0,act-sig)));barra(me,'Avance desde tu límite',Math.max(0,lim()-act),lim()-sig)}
   metas.forEach((m,i)=>{const l=el('label',`Meta ${i+1}${log[m]?' ✓ lograda el '+dia(log[m]):''}`),n=el('input');n.type='number';n.value=m;n.onchange=()=>{if(+n.value>0){metas[i]=+n.value;pon('-metas',metas);hoja(v)}};l.append(n);me.append(l)});
   const re=caja('Respaldo de tus datos'),ta=el('textarea');ta.rows=3;ta.style.width='100%';ta.placeholder='Aquí aparece tu respaldo, o pégalo para restaurar';
-  re.append(btn('Crear y copiar respaldo',()=>{ta.value=JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(K)).map(k=>[k,localStorage.getItem(k)])));ta.select();navigator.clipboard?.writeText(ta.value)},'p'),ta);
+  re.append(btn('Importar historial del Excel',()=>{let o;try{o=JSON.parse(ta.value).historial;if(!o.length)throw 0}catch(e){return alert('Pega primero el texto de historial_excel.txt en el cuadro.')}
+   const clave=h=>[ciclo0(h.f),h.s,h.c.toLowerCase(),h.y??h.m].join('|'),mias=hist.filter(h=>!String(h.id).startsWith('xl')),ya=new Set(mias.map(clave));
+   hist=[...o.filter(h=>!ya.has(clave(h))),...mias].sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-inicio',Math.min(...hist.map(h=>ciclo0(h.f))));ta.value='';alert('Historial importado.')},'ancho'),btn('Crear y copiar respaldo',()=>{ta.value=JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(K)).map(k=>[k,localStorage.getItem(k)])));ta.select();navigator.clipboard?.writeText(ta.value)},'p'),ta);
   let si=false;const rb=btn('Restaurar respaldo',()=>{let o;try{o=JSON.parse(ta.value);if(typeof o[K]!=='string')throw 0}catch(e){return alert('Respaldo no válido.')}if(!si){si=true;rb.textContent='Confirmar: reemplaza tus datos';return}for(const k in o)if(k.startsWith(K))localStorage.setItem(k,o[k]);location.reload()});re.append(rb)}
 }
-const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(PAGS[k],()=>ir(k),'ancho'));$('tabs').after(nav);
+const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(PAGS[k],()=>ir(k),'ancho'));document.querySelector('main').append(nav);
 history.replaceState(null,'',location.pathname);migrar();
 pintar();render();ciclo();pagina();
 </script></body></html>
