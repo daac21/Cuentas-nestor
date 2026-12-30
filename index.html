@@ -37,7 +37,8 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 #pag .in{padding:0 14px 14px}#pag .in details{background:var(--fondo);border-radius:14px;margin-top:8px}#pag h3{font-size:.95rem;margin:14px 0 0}
 #pag .linea,#pag label.col{border-bottom:1px solid #0001;padding:8px 0}#pag .ancho{width:100%;margin-top:12px;background:var(--fondo)}
 #add{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;width:auto;flex:none;border-radius:40px;padding:15px 22px;font-weight:700;box-shadow:0 8px 20px #0004}main{padding-bottom:100px!important}
-#atras{font-size:1.6rem}body[data-v=inicio] :is(#atras,#corte,#fav,#pp,#list,#mes,#undo,#f),body[data-v=tarjeta] :is(#sum,#cajat,#limbox,#tabs,#imp),body[data-v=compra] main>:not(.top,#f),body[data-v=compra] .top>span,body[data-v=compra] #menu{display:none!important}body[data-v=inicio] #tabs{flex-wrap:wrap}
+#atras{font-size:1.6rem}body[data-v=inicio] :is(#atras,#corte,#fav,#pp,#list,#mes,#undo,#f),body[data-v=tarjeta] :is(#nav,#sum,#cajat,#limbox,#tabs,#imp),body[data-v=compra] main>:not(.top,#f),body[data-v=compra] .top>span,body[data-v=compra] #menu{display:none!important}body[data-v=inicio] #tabs{flex-wrap:wrap}
+#nav button{display:block;width:100%;margin-top:10px;padding:15px;text-align:left;font-weight:700}#pag .c{margin-top:12px}#pag .row{display:flex;justify-content:space-between;gap:10px}
 </style></head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
@@ -83,7 +84,7 @@ function pagar(x){
  if(x.beto){x.saldo=Math.max(0,Math.round((saldo(x)-x.beto)*100)/100)}
  if(x.total){x.actual++;if(x.actual>=x.total){x.sig=false;if(x.beto)x.saldo=0}}
  x.pagado=true;x.pago=hoy();
- hist.push({n:x.total>1?`${x.actual} de ${x.total}`:'',id:Object.keys(items).find(k=>items[k]===x),c:x.concepto,s:x.sec,m:x.mio+x.beto,f:x.pago});pon('-hist',hist)}
+ hist.push({y:x.mio,n:x.total>1?`${x.actual} de ${x.total}`:'',id:Object.keys(items).find(k=>items[k]===x),c:x.concepto,s:x.sec,m:x.mio+x.beto,f:x.pago});pon('-hist',hist)}
 function quitar(x){const i=hist.findLastIndex(h=>items[h.id]===x);if(i>=0){hist.splice(i,1);pon('-hist',hist)}const p=x.prev;if(p){x.actual=p.actual;for(const k of ['sig','saldo'])if(p[k]==null)delete x[k];else x[k]=p[k];delete x.prev;delete x.pago}x.pagado=false}
 const dia=t=>t.split('-').reverse().join('/');
 const P={engrane:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2M12 19a7 7 0 110-14 7 7 0 010 14z',menu:'M4 6h16M4 12h16M4 18h16',campana:'M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4',cartera:'M3 7h16v12H3zM3 7l13-3v3M15 13h4',fecha:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',gente:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 19c0-7 12-7 12 0M16 6a3 3 0 010 5M18 14c2 1 3 2 3 5',monedas:'M5 7c0-4 14-4 14 0s-14 4-14 0v10c0 4 14 4 14 0V7M5 12c0 4 14 4 14 0',tarjeta:'M3 6h18v12H3zM3 10h18',banco:'M3 9l9-5 9 5zM6 11v6M12 11v6M18 11v6M3 20h18',bolsa:'M5 8h14l1 12H4zM9 9V6a3 3 0 016 0v3',carrito:'M3 4h3l2 11h10l2-8H7M9 20h.1M17 20h.1',barras:'M5 20v-7M12 20V4M19 20V9',meta:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8z'};
@@ -203,13 +204,56 @@ function ajustes(){const p=$('pag'),abiertos=new Set([...p.querySelectorAll('det
  for(const x of prog)linea(q,x.concepto,`${nom(x.sec)}, ${x.mes?dia(x.limite).slice(3):dia(x.limite)}. ${visible(x)?'Ya se suma':'Aún no se suma'}`,x.mio+x.beto)}
 function ir(v){history.pushState(null,'','#'+v);pagina()}
 function pagina(){let v=location.hash.slice(1)||'inicio';if(v==='compra'&&f.hidden)v='inicio';
- if(v!=='compra')f.hidden=true;seguro=false;document.body.dataset.v=v;const on=v==='ajustes';document.querySelector('main').hidden=on;$('pag').hidden=!on;
- render();document.querySelector('.top h1').textContent=v==='tarjeta'?nom(sec):v==='compra'?(edit?'Editar compra':'Nueva compra'):'Cuentas';if(on)ajustes();scrollTo(0,0)}
+ if(v!=='compra')f.hidden=true;seguro=false;document.body.dataset.v=v;const on=v==='ajustes'||v in PAGS;document.querySelector('main').hidden=on;$('pag').hidden=!on;
+ render();document.querySelector('.top h1').textContent=v==='tarjeta'?nom(sec):v==='compra'?(edit?'Editar compra':'Nueva compra'):'Cuentas';if(v==='ajustes')ajustes();else if(on)hoja(v);scrollTo(0,0)}
 $('atras').onclick=()=>history.back();
 $('engrane').append(ico('engrane'));$('engrane').onclick=()=>{history.pushState(null,'','#ajustes');pagina()};
 addEventListener('popstate',pagina);
 let x0=null,y0;addEventListener('touchstart',e=>{const t=e.touches[0];x0=navigator.standalone&&t.clientX<35?t.clientX:null;y0=t.clientY});
 addEventListener('touchend',e=>{const t=e.changedTouches[0];if(x0!=null&&location.hash&&t.clientX-x0>70&&Math.abs(t.clientY-y0)<60)history.back()});
+const PAGS={simular:'Antes de comprar',evolucion:'Evolución de pagos',control:'Control y metas'};
+const ciclo0=(f=hoy())=>{const[y,m,d]=f.split('-').map(Number);return y*12+m-1-(d<11?1:0)},mes=n=>new Date(Math.floor(n/12),n%12,1).toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+if(lee('-inicio')==null)pon('-inicio',ciclo0());
+const lim=()=>+localStorage.getItem(K+'-lim')||10000,prox=()=>sum(Object.values(items).filter(visible),proxM);
+const primero=x=>x.per==='actual'&&!x.pagado?0:1,resta=x=>Math.max(0,x.total-x.actual);
+function pago(x,k){if(x.limite){const[y,m]=x.limite.split('-').map(Number),[a,b]=hoy().split('-').map(Number);return !x.pagado&&k===Math.max(0,(y-a)*12+m-b-1)?x.mio:0}
+ if(k===0)return hoyM(x);if(k===1)return proxM(x);return !x.total||k<primero(x)+resta(x)?x.mio:0}
+function hoja(v){const p=$('pag');p.replaceChildren();const top=el('div',null,'cab');top.append(btn('‹',()=>history.back()),el('h1',PAGS[v]));p.append(top);
+ const caja=t=>{const c=el('div',null,'c');c.append(el('strong',t));p.append(c);return c};
+ const lin=(c,a,b,col)=>{const r=el('div',null,'row linea'),s=el('strong',b);if(col)s.style.color=col;r.append(el('span',a),s);c.append(r)};
+ const barra=(c,a,n,max)=>{lin(c,a,money(n));const d=el('div');d.style.cssText=`height:8px;border-radius:4px;background:var(--principal);width:${max?Math.min(100,n/max*100):0}%`;c.append(d)};
+ const luz=(c,col,t)=>{const d=el('div','● '+t);d.style.cssText=`color:${col};font-weight:700;margin-top:8px`;c.append(d)};
+ const V='#2e9e5b',A='#d99a00',R='#d64535',todos=Object.values(items),signo=n=>(n>0?'+':n<0?'−':'')+money(Math.abs(n));
+ if(v==='simular'){const c=caja('No se guarda ni registra nada'),campo=(t,tag='input')=>{const l=el('label',t),i=el(tag);if(tag==='input'){i.type='number';i.min=0;i.inputMode='decimal'}l.append(i);c.append(l);return i};
+  const pr=campo('Precio total'),ta=campo('Tarjeta','select'),n=campo('Mensualidades'),co=campo('Comisión (si hay)'),out=el('div');n.value=1;
+  for(const s of SEC.slice(1)){const o=el('option',nom(s));o.value=s;ta.append(o)}c.append(out);
+  c.oninput=()=>{out.replaceChildren();if(!+pr.value)return;const m=(+pr.value+(+co.value||0))/Math.max(1,Math.floor(+n.value)||1),a=prox(),d=a+m,L=lim();
+   lin(out,'Mensualidad aproximada',money(m));lin(out,'Próximo mes hoy',money(a));lin(out,'Con la compra',money(d));lin(out,`${nom(ta.value)} el próximo mes`,money(sum(todos.filter(x=>x.sec===ta.value&&visible(x)),proxM)+m));
+   lin(out,'Disponible antes',money(L-a));lin(out,'Disponible después',money(L-d));
+   d>L?luz(out,R,`Supera tu límite por ${money(d-L)}`):d>=L*.9?luz(out,A,'Te acerca mucho a tu límite'):luz(out,V,'Dentro de tu límite')}}
+ if(v==='evolucion'){const hoyC=ciclo0(),ini=lee('-inicio'),ms=[hoyC-3,hoyC-2,hoyC-1],de=(n,s)=>hist.filter(h=>ciclo0(h.f)===n&&(!s||h.s===s)),tot=(n,s)=>sum(de(n,s),h=>h.y??h.m),ok=n=>n>ini&&de(n).length;
+  const c=caja('Últimos tres periodos cerrados (del 11 al 10)'),max=Math.max(...ms.map(n=>tot(n)),tot(hoyC)),val=ms.filter(ok).map(n=>tot(n));
+  ms.forEach((n,i)=>{if(!ok(n))return lin(c,mes(n),'Sin datos completos');barra(c,mes(n),tot(n),max);const a=ms[i-1];if(i&&ok(a)&&tot(a)){const d=tot(n)-tot(a);c.append(el('small',`${signo(d)} (${Math.round(d/tot(a)*100)}%)${val.length>1&&tot(n)===Math.max(...val)?'. Mayor':''}${val.length>1&&tot(n)===Math.min(...val)?'. Menor':''}`))}else if(val.length>1&&(tot(n)===Math.max(...val)||tot(n)===Math.min(...val)))c.append(el('small',tot(n)===Math.max(...val)?'Mayor':'Menor'))});
+  barra(c,mes(hoyC)+' (parcial)',tot(hoyC),max);
+  const s=caja('Indicador');if(ok(ms[1])&&ok(ms[2])){const a=tot(ms[1]),d=tot(ms[2])-a;Math.abs(d)<=a*.03?luz(s,A,`Estables (${signo(d)})`):d<0?luz(s,V,`Tus compromisos disminuyeron ${money(-d)}`):luz(s,R,`Tus compromisos aumentaron ${money(d)}`)}else s.append(el('div','Faltan dos periodos completos para comparar.'));
+  for(const x of SEC){const t=caja(nom(x));for(const n of ms)lin(t,mes(n),ok(n)?money(tot(n,x)):'Sin datos');if(ok(ms[1])&&ok(ms[2])){const d=tot(ms[2],x)-tot(ms[1],x);lin(t,d>0?'Subió':d<0?'Bajó':'Igual',money(Math.abs(d)),d>0?R:d<0?V:A)}}}
+ if(v==='control'){const C=ciclo0(),T=[0,1,2,3].map(k=>sum(todos,x=>pago(x,k))),pr=caja('Proyección'),max=Math.max(...T);
+  T.forEach((t,k)=>{barra(pr,mes(C+k)+(k?'':' (actual, pendiente de pagar)'),t,max);if(k)pr.append(el('small',`${signo(t-T[k-1])} contra el periodo anterior`))});
+  const fin=todos.filter(x=>x.total>1&&resta(x)).map(x=>[primero(x)+resta(x)-1,x]).sort((a,b)=>a[0]-b[0]),cal=caja('Calendario de liquidación');
+  for(const k of new Set(fin.map(f=>f[0]))){const g=fin.filter(f=>f[0]===k);lin(cal,`Terminan en ${mes(C+k)}`,money(sum(g,f=>f[1].mio)),V);for(const[,x]of g)cal.append(el('small',`${x.concepto} (${nom(x.sec)}): mensualidad ${x.actual+1} de ${x.total}, faltan ${resta(x)}, ${money(x.mio)}`))}
+  const lib=hist.filter(h=>ciclo0(h.f)===C&&h.n&&new Set(h.n.split(' de ')).size===1),L=sum(lib,h=>h.y??h.m);
+  const nuevas=Object.entries(items).filter(([id,x])=>/^c\d{12,}/.test(id)&&x.sec!=='Pagos fijos'&&x.total>1&&Date.now()-id.slice(1)<30*864e5).map(e=>e[1]),N=sum(nuevas,x=>x.mio);
+  const li=caja('Compromiso liberado este periodo');lin(li,`${lib.length} compras terminadas`,money(L),V);lin(li,'Nuevas mensualidades (30 días)',money(N),N?R:'');lin(li,'Reducción neta',signo(L-N),L>=N?V:R);
+  for(const x of nuevas)li.append(el('small',`${x.concepto} (${nom(x.sec)}): ${money(x.mio)} al mes`));
+  const metas=lee('-metas',[9000,8000,7000,6000]),log=lee('-logros',{}),act=T[1];for(const m of metas)if(!log[m]&&todos.length&&act<=m)log[m]=hoy();pon('-logros',log);
+  const me=caja('Metas de reducción'),sig=metas.find(m=>!log[m]);lin(me,'Compromiso (próximo mes)',money(act));
+  if(sig){lin(me,'Siguiente meta',money(sig));lin(me,'Te falta',money(Math.max(0,act-sig)));barra(me,'Avance desde tu límite',Math.max(0,lim()-act),lim()-sig)}
+  metas.forEach((m,i)=>{const l=el('label',`Meta ${i+1}${log[m]?' ✓ lograda el '+dia(log[m]):''}`),n=el('input');n.type='number';n.value=m;n.onchange=()=>{if(+n.value>0){metas[i]=+n.value;pon('-metas',metas);hoja(v)}};l.append(n);me.append(l)});
+  const re=caja('Respaldo de tus datos'),ta=el('textarea');ta.rows=3;ta.style.width='100%';ta.placeholder='Aquí aparece tu respaldo, o pégalo para restaurar';
+  re.append(btn('Crear y copiar respaldo',()=>{ta.value=JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(K)).map(k=>[k,localStorage.getItem(k)])));ta.select();navigator.clipboard?.writeText(ta.value)},'p'),ta);
+  let si=false;const rb=btn('Restaurar respaldo',()=>{let o;try{o=JSON.parse(ta.value);if(typeof o[K]!=='string')throw 0}catch(e){return alert('Respaldo no válido.')}if(!si){si=true;rb.textContent='Confirmar: reemplaza tus datos';return}for(const k in o)if(k.startsWith(K))localStorage.setItem(k,o[k]);location.reload()});re.append(rb)}
+}
+const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(PAGS[k],()=>ir(k),'ancho'));$('tabs').after(nav);
 history.replaceState(null,'',location.pathname);migrar();
 pintar();render();ciclo();pagina();
 </script></body></html>
