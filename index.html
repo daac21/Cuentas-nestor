@@ -64,6 +64,10 @@ body.noche .c.prox{background:linear-gradient(120deg,#163764,#16214a);border-col
 body.noche .c.ok{background:linear-gradient(120deg,#143d42,#16214a);border-color:#5fd394}
 body.noche .c.ahora>.row strong:last-child{color:#ffbd91}body.noche .c.prox>.row strong:last-child{color:#9cc6ff}body.noche .c.ok>.row strong:last-child{color:#7fe3ab}
 body.noche #limbox.mal{border-color:#ff8a7a}
+body #corte{display:grid;gap:0;padding:4px 14px;margin:6px 0 12px}
+#corte .dato{display:flex;align-items:center;gap:12px;padding:12px 0}#corte .dato+.dato{border-top:1px solid #8884}
+#corte .dato>span{flex:1;display:flex;flex-direction:column;gap:2px}#corte .dato span span{font-size:.8rem;opacity:.75}#corte .dato strong{font-size:1.05rem}
+#corte em{font-style:normal;font-weight:700;font-size:.8rem;white-space:nowrap;padding:5px 10px;border-radius:20px;background:var(--tarjeta);color:var(--letra)}
 </style></head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
@@ -120,6 +124,11 @@ function corte(){
  if(!CORTE[sec])return 'Pagos de cada mes. Márcalos al pagarlos.';const [d,t]=CORTE[sec],h=new Date();h.setHours(0,0,0,0);
  let n=new Date(h.getFullYear(),h.getMonth(),d);if(n<h)n=new Date(h.getFullYear(),h.getMonth()+1,d);
  return `${t}. Siguiente${sec==='Liverpool'?'':' corte'}: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
+function pintaCorte(){const c=$('corte');c.replaceChildren();if(!CORTE[sec]){c.textContent=corte();return}
+ const hoy0=new Date();hoy0.setHours(0,0,0,0);
+ const fila=(icono,t,dd)=>{let f=new Date(hoy0.getFullYear(),hoy0.getMonth(),dd);if(f<hoy0)f=new Date(hoy0.getFullYear(),hoy0.getMonth()+1,dd);const n=Math.round((f-hoy0)/864e5),r=el('span',null,'dato'),x=el('span');x.append(el('span',t),el('strong',f.toLocaleDateString('es-MX',{day:'numeric',month:'long'})));r.append(ico(icono),x,el('em',n===0?'Hoy':n===1?'Mañana':`${n} días`));c.append(r)};
+ if(sec!=='Liverpool')fila('fecha',sec==='Banamex'?'Próximo corte (día 14 o 15)':'Próximo corte',CORTE[sec][0]);
+ fila('monedas','Fecha límite de pago',LIMITE[sec])}
 function render(){
  const all=Object.values(items).filter(visible),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
  const deuda=sum(all,x=>x.beto?saldo(x):0);
@@ -129,7 +138,7 @@ function render(){
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
  $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
- $('mes').hidden=sec==='Pagos fijos';$('corte').textContent=corte()+(LIMITE[sec]&&sec!=='Liverpool'?`. Próxima fecha límite: ${fechaLim(sec)}`:'');$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
+ $('mes').hidden=sec==='Pagos fijos';pintaCorte();if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
   const g=Object.entries(items).filter(([,x])=>x.sec===sec&&x.per===per&&visible(x));
