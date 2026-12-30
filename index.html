@@ -37,11 +37,12 @@ label{display:block;margin-top:8px}input,select{display:block;width:100%;border:
 #pag .in{padding:0 14px 14px}#pag .in details{background:var(--fondo);border-radius:14px;margin-top:8px}#pag h3{font-size:.95rem;margin:14px 0 0}
 #pag .linea,#pag label.col{border-bottom:1px solid #0001;padding:8px 0}#pag .ancho{width:100%;margin-top:12px;background:var(--fondo)}
 #add{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;width:auto;flex:none;border-radius:40px;padding:15px 22px;font-weight:700;box-shadow:0 8px 20px #0004}main{padding-bottom:100px!important}
+#atras{font-size:1.6rem}body[data-v=inicio] :is(#atras,#corte,#fav,#pp,#list,#mes,#undo,#f),body[data-v=tarjeta] :is(#sum,#cajat,#limbox,#tabs,#imp),body[data-v=compra] main>:not(.top,#f),body[data-v=compra] .top>span,body[data-v=compra] #menu{display:none!important}body[data-v=inicio] #tabs{flex-wrap:wrap}
 </style></head><body><main>
-<div class="top"><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
+<div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
 <div class="sum" id="sum"></div>
-<div class="c"><strong id="tt">Pagos por tarjeta</strong><table id="tabla"></table></div>
+<div class="c" id="cajat"><strong id="tt">Pagos por tarjeta</strong><table id="tabla"></table></div>
 <div class="c" id="limbox"><strong id="lt">Mi límite de pagos al mes</strong><input id="lim" type="text" inputmode="decimal" placeholder="Toca para poner tu límite" aria-label="Mi límite"><div id="bar"><i></i></div><small id="queda"></small></div>
 <div class="tabs" id="tabs"></div>
 <small id="corte"></small>
@@ -100,14 +101,14 @@ function render(){
  $('lim').value=lim?money(lim):'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
- $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
+ $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;ir('tarjeta')},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
  $('mes').hidden=sec==='Pagos fijos';$('corte').textContent=corte();$('corte').prepend(ico('fecha'));if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
   const g=Object.entries(items).filter(([,x])=>x.sec===sec&&x.per===per&&visible(x));
   if(!g.length)continue;
   const caja=el('details');caja.open=abierto[per];caja.ontoggle=()=>abierto[per]=caja.open;
-  caja.append(el('summary',`${titulo} (${g.length}): ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));$('list').append(caja);if(per==='sig')caja.append(el('small',CORTE[sec]?`Podrás registrar su pago cuando cierres el mes con «Pagué ${nom(sec)} completa».`:'Pasan al mes actual el día 11.'));
+  caja.append(el('summary',`${titulo} (${g.length}): ${money(sum(g.map(e=>e[1]),x=>x.pagado?0:x.mio))}`));$('list').append(caja);if(per==='sig')caja.append(el('small','Se suman al mes actual el día 11.'));
   for(const [id,x] of g){
    const c=el('div',null,'c '+(x.pagado?'ok':per==='sig'?'prox':'ahora')),r=el('div',null,'row'),b=el('div',null,'b');
    r.append(el('strong',x.concepto),el('strong',money(x.mio+x.beto)));
@@ -122,7 +123,7 @@ function render(){
 }
 function ciclo(){const d=new Date(),c=new Date(d.getFullYear(),d.getMonth()-(d.getDate()<11?1:0),11).toLocaleDateString('en-CA'),antes=lee('-ciclo');
  if(antes===c)return;
- if(antes)for(const[id,x]of Object.entries(items)){if(x.sec!=='Pagos fijos'||x.limite)continue;
+ if(antes)for(const[id,x]of Object.entries(items)){if(x.limite)continue;
   if(x.per==='sig'){x.per='actual';x.pagado=false;delete x.sig;continue}
   if(!x.pagado)continue;
   if(x.total&&x.actual>=x.total){delete items[id];continue}
@@ -144,11 +145,11 @@ function open(id){
  const[n,nl]=campo('¿Cuántas mensualidades?','cuantas');n.type='number';n.min=Math.max(2,(x.actual||0)+1);n.value=x.total>1?x.total:'';
  const ver=()=>{cl.hidden=s.value!=='*';c.required=!cl.hidden;nl.hidden=t.value!=='n';n.required=!nl.hidden;n.disabled=nl.hidden};
  s.value=Object.keys(veces).find(v=>v.toLowerCase()===x.concepto.toLowerCase())||'';s.onchange=t.onchange=ver;ver();
- const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>f.hidden=true));f.append(b);f.hidden=false;f.scrollIntoView();
+ const b=el('div',null,'b');b.append(el('button','Guardar','p'),btn('Cancelar',()=>history.back()));f.append(b);f.hidden=false;ir('compra');
 }
 f.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f)),x=edit?items[edit]:{pagado:false,actual:0,beto:0,per:CORTE[d.sec]?'sig':'actual'};
 const concepto=(d.lista==='*'?d.concepto:d.lista).trim();if(!concepto)return;
-items[edit||'c'+Date.now()]={...x,concepto,sec:d.sec,mio:Math.round((d.monto-x.beto)*100)/100,total:d.tipo==='n'?+d.cuantas:+d.tipo};sec=d.sec;f.hidden=true;store()};
+items[edit||'c'+Date.now()]={...x,concepto,sec:d.sec,mio:Math.round((d.monto-x.beto)*100)/100,total:d.tipo==='n'?+d.cuantas:+d.tipo};sec=d.sec;store();history.back()};
 $('add').onclick=()=>open(null);
 $('lim').onfocus=()=>{$('lim').value=localStorage.getItem(K+'-lim')||''};
 $('lim').onblur=()=>render();
@@ -166,16 +167,16 @@ function cerrar(n){
  favor[sec]=Math.round(((favor[sec]||0)+Math.max(0,debe()-n))*100)/100;pon('-favor',favor);
  for(const [id,x] of Object.entries(items)){if(x.sec!==sec)continue;
   if(x.limite){if(!visible(x))continue;if(!x.pagado)pagar(x);delete items[id];continue}
-  if(x.per==='sig'){if(x.sig!==false){x.per='actual';x.pagado=false;delete x.sig}continue}
+  if(x.per==='sig')continue;
   if(!x.pagado)pagar(x);
   if(x.total&&x.actual>=x.total){delete items[id];continue}
-  x.pagado=false;delete x.sig;delete x.prev;
+  x.pagado=false;x.per='sig';delete x.sig;delete x.prev;
   if(x.fecha){const [y,m,d]=x.fecha.split('-').map(Number);x.fecha=new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate())).toLocaleDateString('en-CA')}}
  store()};
 $('cargar').onclick=()=>{try{const o=JSON.parse($('txt').value.trim());if(!Object.values(o).every(x=>x.sec&&x.per))throw 0;items=o;localStorage.removeItem(K+'-prog');migrar();$('txt').value='';store()}catch(e){alert('Usa el texto nuevo y cópialo completo.')}};
 for(const [i,n] of [['menu','menu'],['campana','campana'],['tt','barras'],['lt','meta']])$(i).prepend(ico(n));
 function panel(tipo){const p=$('panel');if(!p.hidden&&p.dataset.t===tipo){p.hidden=true;return}p.dataset.t=tipo;p.hidden=false;
- p.replaceChildren(...SEC.slice(tipo==='menu'?0:1).map(s=>{if(tipo==='menu')return btn(nom(s),()=>{sec=s;p.hidden=true;render();$('tabs').scrollIntoView()});const a=sec;sec=s;const d=el('div',nom(s)+': '+corte());sec=a;return d}))}
+ p.replaceChildren(...SEC.slice(tipo==='menu'?0:1).map(s=>{if(tipo==='menu')return btn(nom(s),()=>{sec=s;p.hidden=true;ir('tarjeta')});const a=sec;sec=s;const d=el('div',nom(s)+': '+corte());sec=a;return d}))}
 $('menu').onclick=()=>panel('menu');$('campana').onclick=()=>panel('campana');
 const COLORES=[["fondo", "Fondo de la app", "#eeeae2"], ["tarjeta", "Fondo de tarjetas y botones", "#fffdf9"], ["letra", "Letras", "#2b2a24"], ["letra2", "Letras pequeñas", "#6b6759"], ["principal", "Botones activos, iconos y barra", "#5a6b3b"], ["sobre", "Letras de botones activos", "#ffffff"], ["resumen", "Cuadros de totales", "#d8dcc3"], ["actual", "Fondo: mes actual (por pagar)", "#fbe5d3"], ["actualb", "Borde: mes actual", "#e8a877"], ["prox", "Fondo: pendiente del próximo mes", "#e0e7f6"], ["proxb", "Borde: pendiente", "#9db1de"], ["pagado", "Fondo: pagado", "#dfeede"], ["pagadob", "Borde: pagado", "#96c296"], ["mal", "Aviso: límite sobrepasado", "#b3261e"]];
 let mios={};try{mios=JSON.parse(localStorage.getItem(K+'-colores'))||{}}catch(e){}
@@ -200,11 +201,15 @@ function ajustes(){const p=$('pag'),abiertos=new Set([...p.querySelectorAll('det
  const prog=todos.filter(x=>x.limite&&!x.pagado);
  q=seccion('pro','fecha','Pagos programados',`${prog.length} por venir`);
  for(const x of prog)linea(q,x.concepto,`${nom(x.sec)}, ${x.mes?dia(x.limite).slice(3):dia(x.limite)}. ${visible(x)?'Ya se suma':'Aún no se suma'}`,x.mio+x.beto)}
-function pagina(){const on=location.hash==='#ajustes';document.querySelector('main').hidden=on;$('pag').hidden=!on;if(on){ajustes();scrollTo(0,0)}}
+function ir(v){history.pushState(null,'','#'+v);pagina()}
+function pagina(){let v=location.hash.slice(1)||'inicio';if(v==='compra'&&f.hidden)v='inicio';
+ if(v!=='compra')f.hidden=true;seguro=false;document.body.dataset.v=v;const on=v==='ajustes';document.querySelector('main').hidden=on;$('pag').hidden=!on;
+ render();document.querySelector('.top h1').textContent=v==='tarjeta'?nom(sec):v==='compra'?(edit?'Editar compra':'Nueva compra'):'Cuentas';if(on)ajustes();scrollTo(0,0)}
+$('atras').onclick=()=>history.back();
 $('engrane').append(ico('engrane'));$('engrane').onclick=()=>{history.pushState(null,'','#ajustes');pagina()};
 addEventListener('popstate',pagina);
 let x0=null,y0;addEventListener('touchstart',e=>{const t=e.touches[0];x0=navigator.standalone&&t.clientX<35?t.clientX:null;y0=t.clientY});
-addEventListener('touchend',e=>{const t=e.changedTouches[0];if(x0!=null&&!$('pag').hidden&&t.clientX-x0>70&&Math.abs(t.clientY-y0)<60)history.back()});
+addEventListener('touchend',e=>{const t=e.changedTouches[0];if(x0!=null&&location.hash&&t.clientX-x0>70&&Math.abs(t.clientY-y0)<60)history.back()});
 history.replaceState(null,'',location.pathname);migrar();
-pintar();render();ciclo();
+pintar();render();ciclo();pagina();
 </script></body></html>
