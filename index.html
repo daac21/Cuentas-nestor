@@ -269,6 +269,16 @@ const lim=()=>+localStorage.getItem(K+'-lim')||10000,prox=()=>sum(Object.values(
 const primero=x=>x.per==='actual'&&!x.pagado?0:1,resta=x=>Math.max(0,x.total-x.actual);
 function pago(x,k){if(x.limite){const[y,m]=x.limite.split('-').map(Number),[a,b]=hoy().split('-').map(Number);return !x.pagado&&k===Math.max(0,(y-a)*12+m-b-1)?x.mio:0}
  if(k===0)return hoyM(x);if(k===1)return proxM(x);return !x.total||k<primero(x)+resta(x)?x.mio:0}
+function cargaEvo(p,ms,E){
+ const d=el('details',null,'c'),S=SEC.slice(1),hay=Object.keys(E).length;d.open=!hay;d.append(el('summary',hay?'✓ Información guardada (toca para cambiarla)':'Cargar mi información (una sola vez)'));p.append(d);
+ const guardar=n=>{pon('-evo',{...E,...n});hoja('evolucion')};
+ const l=el('label','Pega aquí tu historial o respaldo'),ta=el('textarea');ta.rows=3;ta.style.width='100%';l.append(ta);
+ d.append(l,btn('Guardar lo pegado',()=>{let h;try{const o=JSON.parse(ta.value.trim());h=Array.isArray(o)?o:o.historial||JSON.parse(o[K+'-hist'])}catch(e){}
+  const n={};for(const x of Array.isArray(h)?h:[]){if(!x||!x.f||!S.includes(x.s))continue;const c=ciclo0(x.f);if(!ms.includes(c))continue;n[c]=n[c]||{};n[c][x.s]=Math.round(((n[c][x.s]||0)+(+(x.y??x.m)||0))*100)/100}
+  if(!Object.keys(n).length)return alert('Ese texto no trae pagos de '+ms.map(mes).join(', ')+'. Puedes escribir los montos abajo.');guardar(n)},'p'));
+ d.append(el('small','O escribe lo que pagaste por tarjeta en cada periodo:'));
+ const campos=[];for(const n of ms){d.append(el('h3',mes(n)));for(const s of S){const la=el('label',nom(s)),i=el('input');i.type='number';i.min=0;i.step=.01;i.inputMode='decimal';i.value=E[n]?.[s]??'';la.append(i);d.append(la);campos.push([n,s,i])}}
+ const b=el('div',null,'b');b.append(btn('Guardar montos',()=>{const n={};for(const[c,s,i]of campos)if(i.value!==''){n[c]=n[c]||{};n[c][s]=+i.value}if(!Object.keys(n).length)return alert('Escribe al menos un monto.');guardar(n)},'p'));d.append(b)}
 function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].map(x=>x.dataset.k);p.replaceChildren();const top=el('div',null,'cab');top.append(btn('‹',()=>history.back()),el('h1',PAGS[v]));p.append(top);
  const caja=t=>{const c=el('div',null,'c');c.append(el('strong',t));p.append(c);return c};
  const lin=(c,a,b,col)=>{const r=el('div',null,'row linea'),s=el('strong',b);if(col)s.style.color=col;r.append(el('span',a),s);c.append(r)};
@@ -283,11 +293,12 @@ function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].ma
    lin(out,'Disponible antes',money(L-a));lin(out,'Disponible después',money(L-d));
    const meta=lee('-metas',[9000,8000,7000,6000]).find(v=>a>v);if(meta)lin(out,`Meta ${money(meta)}`,`Te alejas ${money(m)}: faltarían ${money(d-meta)}`);
    d>L?luz(out,R,`Supera tu límite por ${money(d-L)}`):d>=L*.9?luz(out,A,'Te acerca mucho a tu límite'):luz(out,V,'Dentro de tu límite')}}
- if(v==='evolucion'){const hoyC=ciclo0(),ini=lee('-inicio'),ms=[hoyC-3,hoyC-2,hoyC-1],de=(n,s)=>hist.filter(h=>ciclo0(h.f)===n&&(!s||h.s===s)),F=lee('-foto',{}),tot=(n,s)=>F[n]?sum(SEC.filter(k=>!s||k===s),k=>F[n].t[k]):sum(de(n,s),h=>h.y??h.m),ok=n=>n>ini&&(F[n]||de(n).length);
+ if(v==='evolucion'){const hoyC=ciclo0(),ini=lee('-inicio'),ms=[hoyC-3,hoyC-2,hoyC-1],E=lee('-evo',{}),S=SEC.slice(1),de=(n,s)=>hist.filter(h=>ciclo0(h.f)===n&&h.s!=='Pagos fijos'&&(!s||h.s===s)),F=lee('-foto',{}),tot=(n,s)=>E[n]||F[n]?sum(S.filter(k=>!s||k===s),k=>(E[n]||F[n].t)[k]||0):sum(de(n,s),h=>h.y??h.m),ok=n=>E[n]||n>ini&&(F[n]||de(n).length);
+  cargaEvo(p,ms,E);
   const c=caja('Últimos tres periodos cerrados (del 11 al 10)'),max=Math.max(...ms.map(n=>tot(n)),tot(hoyC)),val=ms.filter(ok).map(n=>tot(n));
   ms.forEach((n,i)=>{if(!ok(n))return lin(c,mes(n),'Sin datos completos');barra(c,mes(n),tot(n),max);const a=ms[i-1];if(i&&ok(a)&&tot(a)){const d=tot(n)-tot(a);c.append(el('small',`${signo(d)} (${Math.round(d/tot(a)*100)}%)${val.length>1&&tot(n)===Math.max(...val)?'. Mayor':''}${val.length>1&&tot(n)===Math.min(...val)?'. Menor':''}`))}else if(val.length>1&&(tot(n)===Math.max(...val)||tot(n)===Math.min(...val)))c.append(el('small',tot(n)===Math.max(...val)?'Mayor':'Menor'))});
   barra(c,mes(hoyC)+' (parcial)',tot(hoyC),max);
-  for(const n of ms)if(ok(n))c.append(el('small',F[n]?`${mes(n)}: comprometido. Liberado ${money(F[n].lib)}, vuelto a comprometer ${money(F[n].nue)}`:`${mes(n)}: según pagos registrados`));
+  for(const n of ms)if(ok(n))c.append(el('small',E[n]?`${mes(n)}: según tu información guardada`:F[n]?`${mes(n)}: comprometido. Liberado ${money(F[n].lib)}, vuelto a comprometer ${money(F[n].nue)}`:`${mes(n)}: según pagos registrados`));
   const s=caja('Indicador');if(ok(ms[1])&&ok(ms[2])){const a=tot(ms[1]),d=tot(ms[2])-a;Math.abs(d)<=a*.03?luz(s,A,`Estables (${signo(d)})`):d<0?luz(s,V,`Tus compromisos disminuyeron ${money(-d)}`):luz(s,R,`Tus compromisos aumentaron ${money(d)}`)}else s.append(el('div','Faltan dos periodos completos para comparar.'));
   for(const x of SEC.slice(1)){const t=caja(nom(x));for(const n of ms)lin(t,mes(n),ok(n)?money(tot(n,x)):'Sin datos');if(ok(ms[1])&&ok(ms[2])){const d=tot(ms[2],x)-tot(ms[1],x);lin(t,d>0?'Subió':d<0?'Bajó':'Igual',money(Math.abs(d)),d>0?R:d<0?V:A)}}}
  if(v==='control'){const C=ciclo0(),T=[0,1,2,3].map(k=>sum(todos,x=>pago(x,k))),max=Math.max(...T,1),abiertos=new Set(v2);
