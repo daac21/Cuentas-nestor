@@ -68,6 +68,7 @@ body #corte{display:grid;gap:0;padding:4px 14px;margin:6px 0 12px}
 #corte .dato{display:flex;align-items:center;gap:12px;padding:12px 0}#corte .dato+.dato{border-top:1px solid #8884}
 #corte .dato>span{flex:1;display:flex;flex-direction:column;gap:2px}#corte .dato span span{font-size:.8rem;opacity:.75}#corte .dato strong{font-size:1.05rem}
 #corte em{font-style:normal;font-weight:700;font-size:.8rem;white-space:nowrap;padding:5px 10px;border-radius:20px;background:var(--tarjeta);color:var(--letra)}
+#corte .hecho em{background:#1d5c48;color:#8ff0bd}
 </style></head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
@@ -124,11 +125,14 @@ function corte(){
  if(!CORTE[sec])return 'Pagos de cada mes. Márcalos al pagarlos.';const [d,t]=CORTE[sec],h=new Date();h.setHours(0,0,0,0);
  let n=new Date(h.getFullYear(),h.getMonth(),d);if(n<h)n=new Date(h.getFullYear(),h.getMonth()+1,d);
  return `${t}. Siguiente${sec==='Liverpool'?'':' corte'}: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
+function pagada(s){const r=lee('-pagada',{})[s];if(!r||!CORTE[s])return null;const[y,m,d]=r.f.split('-').map(Number),dia0=s==='Liverpool'?LIMITE[s]:CORTE[s][0];
+ return hoy()<=new Date(y,m-1+(d>=dia0?1:0),dia0).toLocaleDateString('en-CA')?r:null}
 function pintaCorte(){const c=$('corte');c.replaceChildren();if(!CORTE[sec]){c.textContent=corte();return}
  const hoy0=new Date();hoy0.setHours(0,0,0,0);
  const fila=(icono,t,dd)=>{let f=new Date(hoy0.getFullYear(),hoy0.getMonth(),dd);if(f<hoy0)f=new Date(hoy0.getFullYear(),hoy0.getMonth()+1,dd);const n=Math.round((f-hoy0)/864e5),r=el('span',null,'dato'),x=el('span');x.append(el('span',t),el('strong',f.toLocaleDateString('es-MX',{day:'numeric',month:'long'})));r.append(ico(icono),x,el('em',n===0?'Hoy':n===1?'Mañana':`${n} días`));c.append(r)};
  if(sec!=='Liverpool')fila('fecha',sec==='Banamex'?'Próximo corte (día 14 o 15)':'Próximo corte',CORTE[sec][0]);
- fila('monedas','Fecha límite de pago',LIMITE[sec])}
+ const pg=pagada(sec);if(!pg)return fila('monedas','Fecha límite de pago',LIMITE[sec]);
+ const[y,m,d]=pg.f.split('-').map(Number),r=el('span',null,'dato hecho'),x=el('span');x.append(el('span','✓ Pagada el'),el('strong',`${new Date(y,m-1,d).toLocaleDateString('es-MX',{day:'numeric',month:'long'})}${pg.m!=null?' · '+money(pg.m):''}`));r.append(ico('monedas'),x,el('em','Pagada'));c.append(r)}
 function render(){
  const all=Object.values(items).filter(visible),px=sum(all,proxM),lim=+localStorage.getItem(K+'-lim')||0;
  const deuda=sum(all,x=>x.beto?saldo(x):0);
@@ -137,7 +141,7 @@ function render(){
  $('lim').value=lim?money(lim):'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
- $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));return t}));
+ $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));if(pagada(s))t.append(' ✓');return t}));
  $('mes').hidden=sec==='Pagos fijos';pintaCorte();if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
@@ -194,7 +198,7 @@ $('add').onclick=()=>open(null);
 $('lim').onfocus=()=>{$('lim').value=localStorage.getItem(K+'-lim')||''};
 $('lim').onblur=()=>render();
 $('lim').onchange=()=>{const n=parseFloat($('lim').value.replace(/[^0-9.]/g,''));localStorage.setItem(K+'-lim',n>0?n:'');render()};
-$('undo').onclick=()=>{items=antes.items;hist=antes.hist;pon('-hist',hist);favor=antes.favor;pon('-favor',favor);antes=null;store()};
+$('undo').onclick=()=>{items=antes.items;hist=antes.hist;pon('-hist',hist);favor=antes.favor;pon('-favor',favor);pon('-pagada',antes.pagada);antes=null;store()};
 function pedir(){const p=$('pp'),t=debe(),l=el('label','Monto para no generar intereses'),i=el('input'),b=el('div',null,'b');
  i.type='number';i.min=0;i.step=.01;i.inputMode='decimal';l.append(i);const no=()=>{seguro=false;render()};
  b.append(btn('Revisar',()=>{const n=+i.value;if(i.value===''||n<0)return i.focus();const d=Math.round((t-n)*100)/100,q=el('div',null,'b');
@@ -203,7 +207,8 @@ function pedir(){const p=$('pp'),t=debe(),l=el('label','Monto para no generar in
  p.replaceChildren(el('small',`Total de tus compras: ${money(t)}`),l,b)}
 $('mes').onclick=()=>{seguro=true;render();pedir()};
 function cerrar(n){
- seguro=false;antes=JSON.parse(JSON.stringify({items,hist,favor}));
+ seguro=false;antes=JSON.parse(JSON.stringify({items,hist,favor,pagada:lee('-pagada',{})}));
+ pon('-pagada',{...antes.pagada,[sec]:{f:hoy(),m:n}});
  favor[sec]=Math.round(((favor[sec]||0)+Math.max(0,debe()-n))*100)/100;pon('-favor',favor);
  for(const [id,x] of Object.entries(items)){if(x.sec!==sec)continue;
   if(x.limite){if(!visible(x))continue;if(!x.pagado)pagar(x);delete items[id];continue}
@@ -310,6 +315,7 @@ function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].ma
   let si=false;const rb=btn('Restaurar respaldo',()=>{let o;try{o=JSON.parse(ta.value);if(typeof o[K]!=='string')throw 0}catch(e){return alert('Respaldo no válido.')}if(!si){si=true;rb.textContent='Confirmar: reemplaza tus datos';return}for(const k in o)if(k.startsWith(K))localStorage.setItem(k,o[k]);location.reload()});re.append(rb)}
 }
 const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(({simular:'🛒 ',evolucion:'📈 ',control:'🎯 '})[k]+PAGS[k],()=>ir(k)));document.querySelector('.top').after(nav);
+if(!lee('-m0101')){const r=lee('-pagada',{});if(!r.Banamex){r.Banamex={f:'2027-01-01'};pon('-pagada',r)}pon('-m0101',1)}
 history.replaceState(null,'',location.pathname);migrar();
 pintar();render();ciclo();pagina();
 </script></body></html>
