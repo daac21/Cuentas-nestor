@@ -133,7 +133,8 @@ const fijosOk=()=>{const a=fijos();return a.length>0&&a.every(a=>a.x.pagado)};
 function pintaFijos(c){const a=fijos();if(!a.length){c.textContent=corte();return}
  const C=ciclo0(),h0=new Date();h0.setHours(0,0,0,0);
  for(const{dd,t,x}of a){const r=el('span',null,x.pagado?'dato hecho':'dato'),b=el('span');let tag='Pagada',txt2;
-  if(x.pagado){const[y,m,d]=x.pago.split('-').map(Number);b.append(el('span',`${t.split(':')[0]}: ✓ Pagado el`));txt2=`${new Date(y,m-1,d).toLocaleDateString('es-MX',{day:'numeric',month:'long'})} · ${money(x.mio+x.beto)}`}
+  if(x.pagado){if(!x.pago){const id=Object.keys(items).find(k=>items[k]===x),h=hist.filter(h=>h.id===id).pop();x.pago=h?h.f:hoy();pon('',items)}
+   const[y,m,d]=x.pago.split('-').map(Number);b.append(el('span',`${t.split(':')[0]}: ✓ Pagado el`));txt2=`${new Date(y,m-1,d).toLocaleDateString('es-MX',{day:'numeric',month:'long'})} · ${money(x.mio+x.beto)}`}
   else{const f=new Date(Math.floor(C/12),C%12,dd),n=Math.round((f-h0)/864e5);b.append(el('span',t));txt2=f.toLocaleDateString('es-MX',{day:'numeric',month:'long'});tag=n<0?'Vencido':n===0?'Hoy':n===1?'Mañana':`${n} días`}
   b.append(el('strong',txt2));r.append(ico(x.pagado?'monedas':'fecha'),b,el('em',tag));c.append(r)}}
 function pintaCorte(){const c=$('corte');c.replaceChildren();if(!CORTE[sec])return pintaFijos(c);
