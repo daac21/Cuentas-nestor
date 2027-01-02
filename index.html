@@ -339,6 +339,10 @@ function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].ma
   re.append(btn('Importar historial del Excel',()=>{let o;try{o=JSON.parse(ta.value).historial;if(!o.length)throw 0}catch(e){return alert('Pega primero el texto de historial_excel.txt en el cuadro.')}
    const clave=h=>[ciclo0(h.f),h.s,h.c.toLowerCase(),h.y??h.m].join('|'),mias=hist.filter(h=>!String(h.id).startsWith('xl')),ya=new Set(mias.map(clave));
    hist=[...o.filter(h=>!ya.has(clave(h))),...mias].sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-inicio',Math.min(...hist.map(h=>ciclo0(h.f))));ta.value='';alert('Historial importado.');hoja(v)},'ancho'),btn('Crear y copiar respaldo',()=>{ta.value=JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(K)).map(k=>[k,localStorage.getItem(k)])));ta.select();navigator.clipboard?.writeText(ta.value)},'p'),ta);
+  re.append(btn('Traer solo el historial',()=>{let o;try{o=JSON.parse(JSON.parse(ta.value)[K+'-hist']);if(!Array.isArray(o)||!o.length)throw 0}catch(e){return alert('Pega primero el respaldo completo de Safari en el cuadro.')}
+   const clave=h=>[h.f,h.s,String(h.c).toLowerCase(),h.m].join('|'),ya={};for(const h of hist)ya[clave(h)]=(ya[clave(h)]||0)+1;
+   const nuevos=o.filter(h=>{const k=clave(h);if(ya[k]){ya[k]--;return false}return true});
+   hist=[...hist,...nuevos].sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-inicio',Math.min(...hist.map(h=>ciclo0(h.f))));ta.value='';hoja(v);alert(`Se agregaron ${nuevos.length} pagos. Total: ${hist.length}.`)},'ancho'));
   let si=false;const rb=btn('Restaurar respaldo',()=>{let o;try{o=JSON.parse(ta.value);if(typeof o[K]!=='string')throw 0}catch(e){return alert('Respaldo no válido.')}if(!si){si=true;rb.textContent='Confirmar: reemplaza tus datos';return}for(const k in o)if(k.startsWith(K))localStorage.setItem(k,o[k]);location.reload()});re.append(rb)}
 }
 const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(({simular:'🛒 ',evolucion:'📈 ',control:'🎯 '})[k]+PAGS[k],()=>ir(k)));document.querySelector('.top').after(nav);
