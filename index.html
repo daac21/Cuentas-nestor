@@ -334,5 +334,13 @@ function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].ma
 const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(({simular:'🛒 ',evolucion:'📈 ',control:'🎯 '})[k]+PAGS[k],()=>ir(k)));document.querySelector('.top').after(nav);
 if(!lee('-m0101')){const r=lee('-pagada',{});if(!r.Banamex){r.Banamex={f:'2027-01-01'};pon('-pagada',r)}pon('-m0101',1)}
 history.replaceState(null,'',location.pathname);migrar();
-pintar();render();ciclo();pagina();
+function diciembre(){if(lee('-dic26')||!Object.keys(items).length)return;let n=0;
+ for(const[re,f]of[[/telcel/i,'2026-12-15'],[/pap[aá](?![a-zñ])/i,'2026-12-28']]){
+  const e=Object.entries(items).find(([,x])=>x.sec==='Pagos fijos'&&re.test(x.concepto));if(!e)continue;const[id,x]=e;
+  const h=hist.find(h=>h.id===id&&ciclo0(h.f)===ciclo0(f));
+  if(h){h.f=f;if(x.pagado)x.pago=f}
+  else if(ciclo0()===ciclo0(f)&&!x.pagado){pagar(x);x.pago=f;hist[hist.length-1].f=f}
+  else hist.push({id,c:x.concepto,s:x.sec,m:x.mio+x.beto,y:x.mio,n:'',f});n++}
+ if(n){hist.sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-dic26',1);store()}}
+pintar();render();ciclo();diciembre();pagina();
 </script></body></html>
