@@ -408,6 +408,17 @@ ajustes=function(){ajustesBase();
   const h=lista(c,'Hora',[...Array(15)].map((_,i)=>[i+7,`${i+7}:00`]),av.h);
   c.append(btn('Agregar al Calendario',()=>{pon('-aviso',{d:+d.value,h:+h.value});calendario(+d.value,+h.value)},'p'));
 };
+// Prueba de avisos (desaparece al finalizarla)
+function probar(){
+  const z=n=>String(n).padStart(2,'0'),local=d=>`${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}T${z(d.getHours())}${z(d.getMinutes())}00`;
+  const t=new Date(Date.now()+5*6e4);
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cuentas//ES','BEGIN:VEVENT',`UID:prueba-${Date.now()}@cuentas`,'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+local(t),'DURATION:PT5M','SUMMARY:Prueba de aviso de Cuentas','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Prueba de aviso de Cuentas','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'];
+  const a=el('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='prueba.ics';document.body.append(a);a.click();a.remove()}
+const ajustesSinPrueba=ajustes;
+ajustes=function(){ajustesSinPrueba();if(lee('-prueba'))return;
+  const c=el('div',null,'c'),b=el('div',null,'b');
+  b.append(btn('Probar aviso',probar,'p'),btn('Finalizar prueba',()=>{if(!confirm('¿Finalizar la prueba? Este botón ya no volverá a aparecer.'))return;pon('-prueba',1);ajustes()}));
+  c.append(el('strong','Prueba de avisos'),el('small','Crea un evento que te avisa en 5 minutos. Agrégalo al Calendario y bloquea el iPhone.'),b);$('pag').prepend(c)};
 if(location.hash==='#ajustes')ajustes();
 </script>
 </body></html>
