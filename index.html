@@ -72,6 +72,7 @@ body #corte{display:grid;gap:0;padding:4px 14px;margin:6px 0 12px}
 </style></head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
+<div class="b"><button id="ojo" type="button">👁 Ver montos</button></div>
 <div class="sum" id="sum"></div>
 <div class="c" id="cajat"><strong id="tt">Pagos por tarjeta</strong><table id="tabla"></table></div>
 <div class="c" id="limbox"><strong id="lt">Mi límite de pagos al mes</strong><input id="lim" type="text" inputmode="decimal" placeholder="Toca para poner tu límite" aria-label="Mi límite"><div id="bar"><i></i></div><small id="queda"></small></div>
@@ -88,7 +89,8 @@ const SEC=['Pagos fijos','Banamex','BBVA','Liverpool','Pago a terceros'],K='nest
 const CORTE={'Banamex':[14,'Corte entre el 14 y 15. Fecha límite: día 4'],'BBVA':[20,'Corte el 20. Fecha límite: día 8'],'Liverpool':[8,'Fecha límite de pago: día 8'],'Pago a terceros':[13,'Corte el 13. Fecha límite: día 20']};
 const LIMITE={'Banamex':4,'BBVA':8,'Liverpool':8,'Pago a terceros':20},fechaLim=(s,extra=0)=>{const h=new Date(),d=LIMITE[s];return new Date(h.getFullYear(),h.getMonth()+(h.getDate()>d?1:0)+extra,d).toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})};
 const nom=s=>s==='Pago a terceros'?'Mercado Libre':s;
-const $=i=>document.getElementById(i),f=$('f'),money=n=>n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+const $=i=>document.getElementById(i),f=$('f'),money=n=>oculto?'$ ••••':n.toLocaleString('es-MX',{style:'currency',currency:'MXN'});
+let oculto=true;
 let items={},sec='Banamex',edit=null,sure=null,antes=null,seguro=false,preg=null,abierto={actual:true,sig:false};
 try{items=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 function el(t,x,c){const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
@@ -357,4 +359,55 @@ function diciembre(){if(lee('-dic26')||!Object.keys(items).length)return;let n=0
   else hist.push({id,c:x.concepto,s:x.sec,m:x.mio+x.beto,y:x.mio,n:'',f});n++}
  if(n){hist.sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-dic26',1);store()}}
 pintar();render();ciclo();diciembre();pagina();
-</script></body></html>
+</script><script>
+// Ojito para montos
+const ojo=v=>{oculto=v;$('ojo').textContent=v?'👁 Ver montos':'🙈 Ocultar montos';render()};
+$('ojo').onclick=()=>ojo(!oculto);
+
+// Face ID
+const azar=n=>crypto.getRandomValues(new Uint8Array(n)),candado=el('div');
+candado.style.cssText='position:fixed;inset:0;z-index:99;background:var(--fondo,#0d1630);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px';
+const abre=()=>{candado.style.display='none'};
+async function entrar(){try{const id=Uint8Array.from(atob(lee('-fid')),c=>c.charCodeAt(0));
+  await navigator.credentials.get({publicKey:{challenge:azar(32),allowCredentials:[{type:'public-key',id}],userVerification:'required'}});abre()}catch(e){}}
+candado.append(el('strong','🔒 Cuentas'),btn('Entrar con Face ID',entrar,'p'),btn('Usar mi PIN',()=>{const p=prompt('Escribe tu PIN');if(p===null)return;p===lee('-pin')?abre():alert('PIN incorrecto')}));
+document.body.append(candado);
+const cierra=()=>{if(lee('-fid'))candado.style.display='flex'};
+cierra();if(lee('-fid'))entrar();
+let salio=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){salio=Date.now();ojo(true)}else if(salio&&Date.now()-salio>30000)cierra()});
+async function activar(){
+  const pin=prompt('Crea un PIN de 4 números, por si Face ID falla');if(!/^\d{4}$/.test(pin||''))return alert('El PIN debe ser de 4 números.');
+  try{const c=await navigator.credentials.create({publicKey:{challenge:azar(32),rp:{name:'Cuentas'},user:{id:azar(16),name:'Cuentas',displayName:'Cuentas'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'}}});
+    pon('-pin',pin);pon('-fid',btoa(String.fromCharCode(...new Uint8Array(c.rawId))));alert('Face ID activado');ajustes()}catch(e){alert('No se pudo activar Face ID.')}}
+
+// Calendario del iPhone
+function calendario(dias,hora){
+  const pagos=Object.keys(LIMITE).map(s=>['Pagar '+nom(s),LIMITE[s]]);
+  for(const x of Object.values(items).filter(x=>x.sec==='Pagos fijos'&&x.per==='actual')){
+    const fijo=FIJOS.find(([re])=>re.test(x.concepto)),d=fijo?fijo[1]:+(x.fecha||'').split('-')[2];if(d)pagos.push(['Pagar '+x.concepto,d])}
+  const z=n=>String(n).padStart(2,'0'),h=new Date(),sello=h.toISOString().replace(/[-:]|\.\d+/g,'');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Cuentas//ES'];
+  for(const[t,d]of pagos){
+    const f=new Date(h.getFullYear(),h.getMonth()+(h.getDate()>d?1:0),d),titulo=t.replace(/[\\;,]/g,'\\$&').replace(/\n/g,' ');
+    L.push('BEGIN:VEVENT',`UID:${encodeURIComponent(t)}@cuentas`,'DTSTAMP:'+sello,`DTSTART:${f.getFullYear()}${z(f.getMonth()+1)}${z(f.getDate())}T${z(hora)}0000`,'DURATION:PT30M',`RRULE:FREQ=MONTHLY;BYMONTHDAY=${Math.min(d,28)}`,'SUMMARY:'+titulo);
+    for(const a of new Set([dias,0]))L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+titulo,'TRIGGER:'+(a?`-P${a}D`:'PT0M'),'END:VALARM');
+    L.push('END:VEVENT')}
+  L.push('END:VCALENDAR');
+  const a=el('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='pagos.ics';document.body.append(a);a.click();a.remove()}
+
+// Opciones en Ajustes
+const ajustesBase=ajustes;
+ajustes=function(){ajustesBase();
+  const caja=t=>{const c=el('div',null,'c');c.append(el('strong',t));$('pag').prepend(c);return c};
+  const lista=(c,t,ops,val)=>{const l=el('label',t),s=el('select');for(const[v,n]of ops){const o=el('option',n);o.value=v;s.append(o)}s.value=val;l.append(s);c.append(l);return s};
+  const s=caja('Seguridad');
+  s.append(lee('-fid')?btn('Quitar Face ID',()=>{if(prompt('Escribe tu PIN para quitarlo')!==lee('-pin'))return alert('PIN incorrecto');localStorage.removeItem(K+'-fid');ajustes()}):btn('Activar Face ID',activar,'p'));
+  const c=caja('Avisos en el Calendario'),av=lee('-aviso',{d:1,h:10});
+  const d=lista(c,'Avisarme antes',[[0,'Solo el mismo día'],[1,'1 día'],[2,'2 días'],[3,'3 días'],[5,'5 días'],[7,'1 semana']],av.d);
+  const h=lista(c,'Hora',[...Array(15)].map((_,i)=>[i+7,`${i+7}:00`]),av.h);
+  c.append(btn('Agregar al Calendario',()=>{pon('-aviso',{d:+d.value,h:+h.value});calendario(+d.value,+h.value)},'p'));
+};
+if(location.hash==='#ajustes')ajustes();
+</script>
+</body></html>
