@@ -127,7 +127,16 @@ function corte(){
  return `${t}. Siguiente${sec==='Liverpool'?'':' corte'}: ${n.toLocaleDateString('es-MX',{day:'numeric',month:'long'})} (faltan ${Math.round((n-h)/864e5)} días)`}
 function pagada(s){const r=lee('-pagada',{})[s];if(!r||!CORTE[s])return null;const[y,m,d]=r.f.split('-').map(Number),dia0=s==='Liverpool'?LIMITE[s]:CORTE[s][0];
  return hoy()<=new Date(y,m-1+(d>=dia0?1:0),dia0).toLocaleDateString('en-CA')?r:null}
-function pintaCorte(){const c=$('corte');c.replaceChildren();if(!CORTE[sec]){c.textContent=corte();return}
+const FIJOS=[[/telcel/i,15,'Telcel: fecha de pago, día 15'],[/pap[aá](?![a-zñ])/i,26,'Papá: transferencia del 20 al 26']];
+const fijos=()=>FIJOS.map(([re,dd,t])=>({dd,t,x:Object.values(items).find(x=>x.sec==='Pagos fijos'&&x.per==='actual'&&re.test(x.concepto))})).filter(a=>a.x);
+const fijosOk=()=>{const a=fijos();return a.length>0&&a.every(a=>a.x.pagado)};
+function pintaFijos(c){const a=fijos();if(!a.length){c.textContent=corte();return}
+ const C=ciclo0(),h0=new Date();h0.setHours(0,0,0,0);
+ for(const{dd,t,x}of a){const r=el('span',null,x.pagado?'dato hecho':'dato'),b=el('span');let tag='Pagada',txt2;
+  if(x.pagado){const[y,m,d]=x.pago.split('-').map(Number);b.append(el('span',`${t.split(':')[0]}: ✓ Pagado el`));txt2=`${new Date(y,m-1,d).toLocaleDateString('es-MX',{day:'numeric',month:'long'})} · ${money(x.mio+x.beto)}`}
+  else{const f=new Date(Math.floor(C/12),C%12,dd),n=Math.round((f-h0)/864e5);b.append(el('span',t));txt2=f.toLocaleDateString('es-MX',{day:'numeric',month:'long'});tag=n<0?'Vencido':n===0?'Hoy':n===1?'Mañana':`${n} días`}
+  b.append(el('strong',txt2));r.append(ico(x.pagado?'monedas':'fecha'),b,el('em',tag));c.append(r)}}
+function pintaCorte(){const c=$('corte');c.replaceChildren();if(!CORTE[sec])return pintaFijos(c);
  const hoy0=new Date();hoy0.setHours(0,0,0,0);
  const fila=(icono,t,dd)=>{let f=new Date(hoy0.getFullYear(),hoy0.getMonth(),dd);if(f<hoy0)f=new Date(hoy0.getFullYear(),hoy0.getMonth()+1,dd);const n=Math.round((f-hoy0)/864e5),r=el('span',null,'dato'),x=el('span');x.append(el('span',t),el('strong',f.toLocaleDateString('es-MX',{day:'numeric',month:'long'})));r.append(ico(icono),x,el('em',n===0?'Hoy':n===1?'Mañana':`${n} días`));c.append(r)};
  if(sec!=='Liverpool')fila('fecha',sec==='Banamex'?'Próximo corte (día 14 o 15)':'Próximo corte',CORTE[sec][0]);
@@ -141,7 +150,7 @@ function render(){
  $('lim').value=lim?money(lim):'';const mal=lim>0&&px>lim;$('limbox').className='c'+(mal?' mal':'');
  $('bar').firstElementChild.style.width=(lim?Math.min(100,px/lim*100):0)+'%';
  $('queda').textContent=!lim?'Escribe tu límite para ver cuánto te queda.':`${Math.round(px/lim*100)}%. Comprometido: ${money(px)}. ${mal?'¡Sobrepasaste tu límite por '+money(px-lim)+'!':'Disponible: '+money(lim-px)}`;
- $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));if(pagada(s))t.append(' ✓');return t}));
+ $('tabs').replaceChildren(...SEC.map(s=>{const t=btn(nom(s),()=>{sec=s;seguro=false;f.hidden=true;render()},s===sec?'on':'');t.prepend(ico(ICO[s]));if(pagada(s)||(s==='Pagos fijos'&&fijosOk()))t.append(' ✓');return t}));
  $('mes').hidden=sec==='Pagos fijos';pintaCorte();if(favor[sec])$('corte').after(Object.assign($('fav')||el('div'),{id:'fav',className:'c ok',textContent:`Sobrante de ${nom(sec)}: ${money(favor[sec])}`}));else $('fav')?.remove();$('pp').hidden=!seguro;$('mes').textContent=CORTE[sec]?'Pagué '+nom(sec)+' completa':'Pagué todos los fijos';$('undo').hidden=!antes;
  $('imp').hidden=all.length>0;$('list').replaceChildren();
  for(const [per,titulo] of [['actual','Mes actual'],['sig','Pendientes (después del corte)']]){
