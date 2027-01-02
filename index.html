@@ -245,8 +245,6 @@ function ajustes(){const p=$('pag'),abiertos=new Set([...p.querySelectorAll('det
  texto('fijo',txt.fijo,todos.filter(x=>!x.total),v=>{txt.fijo=v;pon('-txt',txt)});
  for(const nota of new Set(todos.map(x=>x.nota).filter(Boolean))){const a=todos.filter(x=>x.nota===nota);texto('n:'+nota,nota,a,v=>{for(const x of a)x.nota=v;pon('',items)})}
  const linea=(c,t,sub,m)=>{const r=el('div',null,'row linea'),x=el('span');x.append(el('strong',t),el('small',sub));r.append(x,el('strong',money(m)));c.append(r)};
- q=seccion('his','monedas','Historial de pagos',hist.length?hist.length===1?"1 pago registrado":`${hist.length} pagos registrados`:'Aún no hay pagos');
- for(const h of [...hist].reverse())linea(q,h.c,`${nom(h.s)}, ${dia(h.f)}${h.n?', mensualidad '+h.n:''}`,h.m);
  const prog=todos.filter(x=>x.limite&&!x.pagado);
  q=seccion('pro','fecha','Pagos programados',`${prog.length} por venir`);
  for(const x of prog)linea(q,x.concepto,`${nom(x.sec)}, ${x.mes?dia(x.limite).slice(3):dia(x.limite)}. ${visible(x)?'Ya se suma':'Aún no se suma'}`,x.mio+x.beto)}
@@ -319,10 +317,12 @@ function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].ma
   for(const x of nuevas)li.append(el('small',`${x.concepto} (${nom(x.sec)}): ${money(x.mio)} al mes`));
   const me=plegar('Mis metas');
   metas.forEach((m,i)=>{const l=el('label',`Meta ${i+1}${log[m]?' ✓ lograda el '+dia(log[m])+(act>m?' (hoy estás arriba)':''):''}`),n=el('input');n.type='number';n.value=m;n.onchange=()=>{if(+n.value>0){metas[i]=+n.value;pon('-metas',metas);hoja(v)}};l.append(n);me.append(l)});
+  const hp=plegar('Historial de pagos'),hr=el('small',hist.length===1?'1 pago registrado':hist.length?`${hist.length} pagos registrados`:'Aún no hay pagos');hr.className='res';hp.previousSibling.append(hr);
+  for(const h of [...hist].reverse()){const r=el('div',null,'row linea'),x=el('span');x.append(el('strong',h.c),el('br'),el('small',`${nom(h.s)}, ${dia(h.f)}${h.n?', mensualidad '+h.n:''}`));r.append(x,el('strong',money(h.m)));hp.append(r)}
   const re=plegar('Respaldo e importar'),ta=el('textarea');ta.rows=3;ta.style.width='100%';ta.placeholder='Aquí aparece tu respaldo, o pégalo para restaurar';
   re.append(btn('Importar historial del Excel',()=>{let o;try{o=JSON.parse(ta.value).historial;if(!o.length)throw 0}catch(e){return alert('Pega primero el texto de historial_excel.txt en el cuadro.')}
    const clave=h=>[ciclo0(h.f),h.s,h.c.toLowerCase(),h.y??h.m].join('|'),mias=hist.filter(h=>!String(h.id).startsWith('xl')),ya=new Set(mias.map(clave));
-   hist=[...o.filter(h=>!ya.has(clave(h))),...mias].sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-inicio',Math.min(...hist.map(h=>ciclo0(h.f))));ta.value='';alert('Historial importado.')},'ancho'),btn('Crear y copiar respaldo',()=>{ta.value=JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(K)).map(k=>[k,localStorage.getItem(k)])));ta.select();navigator.clipboard?.writeText(ta.value)},'p'),ta);
+   hist=[...o.filter(h=>!ya.has(clave(h))),...mias].sort((a,b)=>a.f.localeCompare(b.f));pon('-hist',hist);pon('-inicio',Math.min(...hist.map(h=>ciclo0(h.f))));ta.value='';alert('Historial importado.');hoja(v)},'ancho'),btn('Crear y copiar respaldo',()=>{ta.value=JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith(K)).map(k=>[k,localStorage.getItem(k)])));ta.select();navigator.clipboard?.writeText(ta.value)},'p'),ta);
   let si=false;const rb=btn('Restaurar respaldo',()=>{let o;try{o=JSON.parse(ta.value);if(typeof o[K]!=='string')throw 0}catch(e){return alert('Respaldo no válido.')}if(!si){si=true;rb.textContent='Confirmar: reemplaza tus datos';return}for(const k in o)if(k.startsWith(K))localStorage.setItem(k,o[k]);location.reload()});re.append(rb)}
 }
 const nav=el('div');nav.id='nav';for(const k in PAGS)nav.append(btn(({simular:'🛒 ',evolucion:'📈 ',control:'🎯 '})[k]+PAGS[k],()=>ir(k)));document.querySelector('.top').after(nav);
