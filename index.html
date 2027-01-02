@@ -2,6 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cuentas</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cuentas">
 <link rel="apple-touch-icon" href="icon.png">
 <style>:root{--fondo:#eeeae2;--tarjeta:#fffdf9;--letra:#2b2a24;--letra2:#6b6759;--principal:#5a6b3b;--sobre:#ffffff;--resumen:#d8dcc3;--actual:#fbe5d3;--actualb:#e8a877;--prox:#e0e7f6;--proxb:#9db1de;--pagado:#dfeede;--pagadob:#96c296;--mal:#b3261e;}
@@ -69,10 +70,15 @@ body #corte{display:grid;gap:0;padding:4px 14px;margin:6px 0 12px}
 #corte .dato>span{flex:1;display:flex;flex-direction:column;gap:2px}#corte .dato span span{font-size:.8rem;opacity:.75}#corte .dato strong{font-size:1.05rem}
 #corte em{font-style:normal;font-weight:700;font-size:.8rem;white-space:nowrap;padding:5px 10px;border-radius:20px;background:var(--tarjeta);color:var(--letra)}
 #corte .hecho em{background:#1d5c48;color:#8ff0bd}
-</style></head><body><main>
+</style><style>
+html{background:var(--fondo,#0d1630)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--fondo,#0d1630);z-index:20}
+#ojo,body.noche #ojo{background:none;border:0;box-shadow:none;width:auto;padding:6px 10px;color:var(--letra2,#9aa8cc)}
+</style>
+</head><body><main>
 <div class="top"><button id="atras" aria-label="Regresar">‹</button><button id="menu" aria-label="Menú"></button><h1>Cuentas</h1><span><button id="campana" aria-label="Fechas de corte"></button><button id="engrane" aria-label="Configurar colores"></button></span></div>
 <div class="c" id="panel" hidden></div>
-<div class="b"><button id="ojo" type="button">👁 Ver montos</button></div>
+<div style="text-align:right"><button id="ojo" type="button" aria-label="Ver montos"></button></div>
 <div class="sum" id="sum"></div>
 <div class="c" id="cajat"><strong id="tt">Pagos por tarjeta</strong><table id="tabla"></table></div>
 <div class="c" id="limbox"><strong id="lt">Mi límite de pagos al mes</strong><input id="lim" type="text" inputmode="decimal" placeholder="Toca para poner tu límite" aria-label="Mi límite"><div id="bar"><i></i></div><small id="queda"></small></div>
@@ -361,7 +367,10 @@ function diciembre(){if(lee('-dic26')||!Object.keys(items).length)return;let n=0
 pintar();render();ciclo();diciembre();pagina();
 </script><script>
 // Ojito para montos
-const ojo=v=>{oculto=v;$('ojo').textContent=v?'👁 Ver montos':'🙈 Ocultar montos';render()};
+const pintaOjo=()=>{const b=$('ojo');b.setAttribute('aria-label',oculto?'Ver montos':'Ocultar montos');
+  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(oculto?'<path d="M4 20 20 4"/>':'')+'</svg>'};
+pintaOjo();
+const ojo=v=>{oculto=v;pintaOjo();render()};
 $('ojo').onclick=()=>ojo(!oculto);
 
 // Face ID
@@ -399,14 +408,14 @@ function calendario(dias,hora){
 // Opciones en Ajustes
 const ajustesBase=ajustes;
 ajustes=function(){ajustesBase();
-  const caja=t=>{const c=el('div',null,'c');c.append(el('strong',t));$('pag').prepend(c);return c};
+  const caja=t=>{const c=el('div',null,'c');c.append(el('strong',t));$('pag').append(c);return c};
   const lista=(c,t,ops,val)=>{const l=el('label',t),s=el('select');for(const[v,n]of ops){const o=el('option',n);o.value=v;s.append(o)}s.value=val;l.append(s);c.append(l);return s};
   const s=caja('Seguridad');
-  s.append(lee('-fid')?btn('Quitar Face ID',()=>{if(prompt('Escribe tu PIN para quitarlo')!==lee('-pin'))return alert('PIN incorrecto');localStorage.removeItem(K+'-fid');ajustes()}):btn('Activar Face ID',activar,'p'));
+  const bs=el('div',null,'b');s.append(bs);bs.append(lee('-fid')?btn('Quitar Face ID',()=>{if(prompt('Escribe tu PIN para quitarlo')!==lee('-pin'))return alert('PIN incorrecto');localStorage.removeItem(K+'-fid');ajustes()}):btn('Activar Face ID',activar,'p'));
   const c=caja('Avisos en el Calendario'),av=lee('-aviso',{d:1,h:10});
   const d=lista(c,'Avisarme antes',[[0,'Solo el mismo día'],[1,'1 día'],[2,'2 días'],[3,'3 días'],[5,'5 días'],[7,'1 semana']],av.d);
   const h=lista(c,'Hora',[...Array(15)].map((_,i)=>[i+7,`${i+7}:00`]),av.h);
-  c.append(btn('Agregar al Calendario',()=>{pon('-aviso',{d:+d.value,h:+h.value});calendario(+d.value,+h.value)},'p'));
+  const bc=el('div',null,'b');c.append(bc);bc.append(btn('Agregar al Calendario',()=>{pon('-aviso',{d:+d.value,h:+h.value});calendario(+d.value,+h.value)},'p'));
 };
 // Prueba de avisos (desaparece al finalizarla)
 function probar(){
@@ -418,7 +427,7 @@ const ajustesSinPrueba=ajustes;
 ajustes=function(){ajustesSinPrueba();if(lee('-prueba'))return;
   const c=el('div',null,'c'),b=el('div',null,'b');
   b.append(btn('Probar aviso',probar,'p'),btn('Finalizar prueba',()=>{if(!confirm('¿Finalizar la prueba? Este botón ya no volverá a aparecer.'))return;pon('-prueba',1);ajustes()}));
-  c.append(el('strong','Prueba de avisos'),el('small','Crea un evento que te avisa en 5 minutos. Agrégalo al Calendario y bloquea el iPhone.'),b);$('pag').prepend(c)};
+  c.append(el('strong','Prueba de avisos'),el('small','Crea un evento que te avisa en 5 minutos. Agrégalo al Calendario y bloquea el iPhone.'),b);$('pag').append(c)};
 if(location.hash==='#ajustes')ajustes();
 </script>
 </body></html>
