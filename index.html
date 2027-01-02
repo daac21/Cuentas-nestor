@@ -318,7 +318,12 @@ function hoja(v){const p=$('pag'),v2=[...p.querySelectorAll('details[open]')].ma
   const me=plegar('Mis metas');
   metas.forEach((m,i)=>{const l=el('label',`Meta ${i+1}${log[m]?' ✓ lograda el '+dia(log[m])+(act>m?' (hoy estás arriba)':''):''}`),n=el('input');n.type='number';n.value=m;n.onchange=()=>{if(+n.value>0){metas[i]=+n.value;pon('-metas',metas);hoja(v)}};l.append(n);me.append(l)});
   const hp=plegar('Historial de pagos'),hr=el('small',hist.length===1?'1 pago registrado':hist.length?`${hist.length} pagos registrados`:'Aún no hay pagos');hr.className='res';hp.previousSibling.append(hr);
-  for(const h of [...hist].reverse()){const r=el('div',null,'row linea'),x=el('span');x.append(el('strong',h.c),el('br'),el('small',`${nom(h.s)}, ${dia(h.f)}${h.n?', mensualidad '+h.n:''}`));r.append(x,el('strong',money(h.m)));hp.append(r)}
+  const porMes={};for(const h of [...hist].reverse())(porMes[h.f.slice(0,7)]??=[]).push(h);
+  Object.keys(porMes).sort().reverse().forEach((ym,i)=>{const g=porMes[ym],d=el('details'),su=el('summary'),[y,m]=ym.split('-').map(Number);d.dataset.k='h'+ym;d.open=abiertos.has(d.dataset.k)||(!i&&!abiertos.has('Historial de pagos'));
+   su.append(el('span',`${mes(y*12+m-1)}: ${money(sum(g,h=>h.m))}`));d.append(su);hp.append(d);
+   for(const s of [...new Set([...SEC,...g.map(h=>h.s)])]){const a=g.filter(h=>h.s===s);if(!a.length)continue;
+    const t=el('div',null,'row'),n=el('strong',nom(s));t.style.cssText='margin-top:14px;padding-bottom:4px;border-bottom:2px solid var(--principal)';t.append(n,el('strong',money(sum(a,h=>h.m))));d.append(t);
+    for(const h of a){const r=el('div',null,'row linea'),x=el('span');x.append(el('span',h.c),el('br'),el('small',`${dia(h.f)}${h.n?', mensualidad '+h.n:''}`));r.append(x,el('span',money(h.m)));d.append(r)}}});
   const re=plegar('Respaldo e importar'),ta=el('textarea');ta.rows=3;ta.style.width='100%';ta.placeholder='Aquí aparece tu respaldo, o pégalo para restaurar';
   re.append(btn('Importar historial del Excel',()=>{let o;try{o=JSON.parse(ta.value).historial;if(!o.length)throw 0}catch(e){return alert('Pega primero el texto de historial_excel.txt en el cuadro.')}
    const clave=h=>[ciclo0(h.f),h.s,h.c.toLowerCase(),h.y??h.m].join('|'),mias=hist.filter(h=>!String(h.id).startsWith('xl')),ya=new Set(mias.map(clave));
